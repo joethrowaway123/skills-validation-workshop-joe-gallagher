@@ -1,15 +1,41 @@
 """RAG Retrieval and Document Search Tools for Challenge 2."""
 
 import re
-from typing import Optional, List, Dict, Any
+from typing import Optional
 from google.adk.tools import ToolContext
 
 try:
-    from .gcs_utils import load_local_documents, fetch_from_gcs_bucket
-    from .rag_engine_store import create_rag_data_store, query_rag_data_store, list_rag_data_stores
+    from .gcs_utils import (
+        fetch_from_gcs_bucket,
+        get_unique_local_documents,
+        load_local_documents,
+    )
+    from .rag_engine_store import (
+        create_rag_data_store,
+        list_rag_data_stores,
+        query_rag_data_store,
+    )
 except (ImportError, ValueError):
-    from tools.gcs_utils import load_local_documents, fetch_from_gcs_bucket
-    from tools.rag_engine_store import create_rag_data_store, query_rag_data_store, list_rag_data_stores
+    from tools.gcs_utils import (
+        fetch_from_gcs_bucket,
+        get_unique_local_documents,
+        load_local_documents,
+    )
+    from tools.rag_engine_store import (
+        create_rag_data_store,
+        list_rag_data_stores,
+        query_rag_data_store,
+    )
+
+__all__ = [
+    "search_knowledge_base",
+    "read_document",
+    "list_documents_catalog",
+    "fetch_gcs_document",
+    "create_rag_data_store",
+    "query_rag_data_store",
+    "list_rag_data_stores",
+]
 
 
 def search_knowledge_base(
@@ -32,16 +58,8 @@ def search_knowledge_base(
         history.append(query)
         tool_context.state["search_history"] = history
 
-    docs_map = load_local_documents()
     query_terms = [t.lower() for t in re.findall(r"\w+", query) if len(t) > 2]
-
-    # Unique documents (by doc ID)
-    seen_ids = set()
-    unique_docs = []
-    for doc in docs_map.values():
-        if doc["id"] not in seen_ids:
-            seen_ids.add(doc["id"])
-            unique_docs.append(doc)
+    unique_docs = get_unique_local_documents()
 
     scored_sections = []
 
@@ -172,15 +190,11 @@ def list_documents_catalog(
     Returns:
         A catalog list of all indexed documents with IDs, titles, categories, and available sections.
     """
-    docs_map = load_local_documents()
-    seen_ids = set()
-    unique_docs = []
-
-    for doc in docs_map.values():
-        if doc["id"] not in seen_ids:
-            seen_ids.add(doc["id"])
-            if not category or category.lower() in doc.get("category", "").lower():
-                unique_docs.append(doc)
+    unique_docs = [
+        doc
+        for doc in get_unique_local_documents()
+        if not category or category.lower() in doc.get("category", "").lower()
+    ]
 
     if not unique_docs:
         return f"No documents found matching category '{category}'."

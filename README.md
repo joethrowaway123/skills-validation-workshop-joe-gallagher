@@ -68,13 +68,15 @@ skills-validation-workshop-joe-gallagher/
 │   ├── __init__.py           # Package exports
 │   ├── main.py               # Automated showcase & interactive CLI runner
 │   ├── test_challenge2.py    # Standalone automated test suite (100% passing)
-│   ├── agents/               # Specialized ADK RAG Agents
-│   │   ├── rag_agent.py      # Root RAG coordinator with strict citation rules
-│   │   ├── doc_search_agent.py # Document search & retrieval specialist
+│   ├── agents/               # Specialized ADK RAG & Search Agents
+│   │   ├── rag_agent.py      # Root router coordinating sub-agents via AgentTool
+│   │   ├── doc_search_agent.py # Private search sub-agent (VertexAiRagRetrieval)
+│   │   ├── basic_search_agent.py # Live Google Search sub-agent (google_search)
 │   │   └── doc_summarizer_agent.py # Policy synthesis & executive summarizer
 │   ├── tools/                # ADK Tools & GCS utilities
-│   │   ├── rag_tools.py      # search_knowledge_base, read_document, list_documents_catalog
-│   │   └── gcs_utils.py      # Document parser, local store, and GCS bucket sync
+│   │   ├── rag_engine_store.py # Vertex AI RAG Engine corpus management & retrieval
+│   │   ├── rag_tools.py      # Document reader, catalog, GCS fetch, RAG exports
+│   │   └── gcs_utils.py      # Document parser, deduplication, and GCS bucket sync
 │   └── docs/                 # Synthetic Enterprise Documentation Library
 │       ├── company_policies.md
 │       ├── it_security_protocols.md
@@ -174,10 +176,10 @@ For full architectural diagrams and internal flow details, see [`challenge_1_wor
 ## 6. Challenge 2 Details & How to Run
 
 ### Goal & Requirements
-- Build an enterprise-grade **Retrieval-Augmented Generation (RAG)** multi-agent system for corporate knowledge bases.
-- Implement synthetic case study documentation library (NovaCorp Technologies: Company Policies, IT Security, Cloud Architecture, Customer Support FAQs, Product Catalog).
-- Implement ADK tools for document search, section reading, catalog listing, and Cloud Storage bucket integration.
-- Ensure strict grounding and explicit citation of document IDs, titles, and sections.
+- Build a multi-agent system with two grounding tools: a **Vertex AI RAG Engine** pipeline (`VertexAiRagRetrieval`) and **Google Search** (`google_search`).
+- Provision a real Google Cloud RAG datastore (`novacorp-enterprise-knowledge` corpus in Vertex AI RAG Engine, populated from GCS `gs://<project>-rag-docs/docs/`).
+- Configure dedicated sub-agents for private enterprise search (`doc_search_agent`) and live public search (`basic_search_agent`).
+- Use a root router agent (`rag_coordinator`) to route private, public, and hybrid questions via `AgentTool`.
 - Enable automatic discovery in **ADK Web GUI / Agent Playground** under `challenge_2_rag`.
 
 ### Execution Options for Challenge 2

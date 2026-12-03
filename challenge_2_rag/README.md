@@ -1,16 +1,18 @@
-# Challenge 2: Enterprise RAG Agent with Document Storage & Grounded Retrieval
+# Challenge 2: Enterprise RAG Agent with Vertex AI RAG Engine & Google Search
 
 ## Overview
 
-This project implements an enterprise-grade **Retrieval-Augmented Generation (RAG)** Agent using Google's **Agent Development Kit (`google-adk`)** and Gemini (`gemini-2.5-flash`) on Google Cloud Vertex AI.
+This project implements a multi-agent **Retrieval-Augmented Generation (RAG) + Live Google Search** system using Google's **Agent Development Kit (`google-adk`)** and Gemini (`gemini-2.5-flash`) on Google Cloud Vertex AI.
 
 ### Case Study: NovaCorp Technologies Knowledge Hub
-The agent serves as an intelligent internal knowledge assistant for **NovaCorp Technologies**, retrieving and synthesizing verified facts from a corporate documentation library across five critical domains:
-1. **Company Policies & Benefits** (`POL-2026-V3`): Remote work allowances, parental leave, PTO, expense per diems, code of conduct.
-2. **IT Security Protocols** (`SEC-2026-V4`): FIDO2 MFA hardware keys, password policies, data tiers, incident SLAs.
-3. **Cloud Architecture Guidelines** (`ARCH-2026-V2`): Multi-region GCP standards, GCS bucket security and lifecycle policies, CI/CD canaries, DR targets (RTO $\le 30$ min, RPO $\le 5$ min).
-4. **Customer Support & SLAs** (`FAQ-2026-V1`): Enterprise Premier 15-minute P0 response SLA, 99.99% uptime guarantees, 30-day money-back guarantee, cryptographic data shredding.
-5. **Product Specifications & Pricing** (`PROD-2026-V1`): NovaAI Engine, NovaShield Zero Trust Gateway, NovaData Stream pricing and token rates.
+The agent routes user inquiries between:
+- **Private Enterprise Knowledge** via **Google Cloud Vertex AI RAG Engine** (`novacorp-enterprise-knowledge` corpus populated from Google Cloud Storage `gs://qwiklabs-gcp-01-ee1df2eabe3f-rag-docs/docs/`) across five corporate documents:
+  1. **Company Policies & Benefits** (`POL-2026-V3`): Remote work allowances, parental leave, PTO, expense per diems, code of conduct.
+  2. **IT Security Protocols** (`SEC-2026-V4`): FIDO2 MFA hardware keys, password policies, data tiers, incident SLAs.
+  3. **Cloud Architecture Guidelines** (`ARCH-2026-V2`): Multi-region GCP standards, GCS bucket security and lifecycle policies, CI/CD canaries, DR targets (RTO $\le 30$ min, RPO $\le 5$ min).
+  4. **Customer Support & SLAs** (`FAQ-2026-V1`): Enterprise Premier 15-minute P0 response SLA, 99.99% uptime guarantees, 30-day money-back guarantee, cryptographic data shredding.
+  5. **Product Specifications & Pricing** (`PROD-2026-V1`): NovaAI Engine, NovaShield Zero Trust Gateway, NovaData Stream pricing and token rates.
+- **Public Internet Knowledge** via **Google Search** (`google.adk.tools.google_search`) when live, external, or market information is needed.
 
 ---
 
@@ -18,44 +20,36 @@ The agent serves as an intelligent internal knowledge assistant for **NovaCorp T
 
 ```mermaid
 flowchart TD
-    User([User Inquiries & Queries]) --> RagCoordinator[RAG Coordinator Agent<br/>google-adk LlmAgent]
+    User([User Inquiry]) --> RagCoordinator[Root Router: rag_coordinator<br/>google-adk Agent]
 
-    subgraph KnowledgeStore ["Enterprise Document Repository / GCS Bucket"]
-        POL["POL-2026-V3: company_policies.md"]
-        SEC["SEC-2026-V4: it_security_protocols.md"]
-        ARCH["ARCH-2026-V2: cloud_architecture_guidelines.md"]
-        FAQ["FAQ-2026-V1: customer_support_faq.md"]
-        PROD["PROD-2026-V1: product_catalog.md"]
-        GCS["Google Cloud Storage Bucket<br/>(gs://bucket/docs/*)"]
+    subgraph SubAgents ["Specialized Grounding Sub-Agents (AgentTool)"]
+        DocSearch[doc_search_agent<br/>VertexAiRagRetrieval]
+        WebSearch[basic_search_agent<br/>google_search]
+        DocSum[doc_summarizer_agent<br/>Multi-doc Synthesis]
     end
 
-    subgraph ToolingAndIndex ["ADK RAG Tools & Indexing Engine"]
-        SearchTool["search_knowledge_base<br/>• Keyword + Semantic match<br/>• Relevance scoring<br/>• Section extraction"]
-        ReadTool["read_document<br/>• Document ID / filename<br/>• Section-level extraction"]
-        CatalogTool["list_documents_catalog<br/>• Metadata & domain filtering"]
-        GCSTool["fetch_gcs_document / upload_docs_to_gcs_bucket<br/>• Cloud Storage bucket reader & sync"]
+    subgraph CloudGrounding ["Google Cloud & Web Grounding Backends"]
+        VertexRAG["Vertex AI RAG Engine Corpus<br/>novacorp-enterprise-knowledge"]
+        GCS["Google Cloud Storage Bucket<br/>gs://qwiklabs-gcp-01-ee1df2eabe3f-rag-docs/docs/"]
+        GoogleIndex["Live Google Search Index"]
     end
 
-    subgraph SpecializedAgents ["ADK Agent Hierarchy"]
-        RagCoordinator -->|Deep Search & Lookups| DocSearchAgent[Document Search Specialist]
-        RagCoordinator -->|Multi-doc Synthesis| DocSumAgent[Policy Comparison Specialist]
+    subgraph DirectTools ["Datastore & Document Tools"]
+        StoreTools["create_rag_data_store / query_rag_data_store / list_rag_data_stores"]
+        DocTools["read_document / list_documents_catalog / fetch_gcs_document"]
     end
 
-    subgraph SessionStateTracking ["Shared Session State"]
-        StateData["• search_history<br/>• last_retrieved_docs<br/>• last_read_doc<br/>• gcs_last_read"]
-    end
+    RagCoordinator -->|Private RAG| DocSearch
+    RagCoordinator -->|Live Web| WebSearch
+    RagCoordinator -->|Policy Comparison| DocSum
+    RagCoordinator --> StoreTools & DocTools
 
-    RagCoordinator --> SearchTool & ReadTool & CatalogTool & GCSTool
-    DocSearchAgent --> SearchTool & ReadTool & CatalogTool
-    DocSumAgent --> SearchTool & ReadTool & CatalogTool
+    DocSearch -->|Semantic Vector Retrieval| VertexRAG
+    GCS -->|Import Files| VertexRAG
+    WebSearch -->|Real-Time Grounding| GoogleIndex
+    DocSum --> StoreTools & DocTools
 
-    SearchTool & ReadTool & CatalogTool --> POL & SEC & ARCH & FAQ & PROD
-    GCSTool --> GCS
-
-    SearchTool -.->|Track Queries & Excerpts| StateData
-    ReadTool -.->|Track Document Reads| StateData
-
-    RagCoordinator --> GroundedResponse([Grounded Response with Explicit Document & Section Citations])
+    RagCoordinator --> GroundedResponse([Synthesized Grounded Response with Citations])
 ```
 
 ---
@@ -63,22 +57,24 @@ flowchart TD
 ## File Structure
 
 ```text
-challenge-2-rag/
-├── __init__.py                 # Package exports
-├── README.md                   # Comprehensive architectural and usage documentation
-├── agent.py                    # ADK discovery entrypoint (root_agent & agent)
-├── main.py                     # Automated showcase and interactive CLI runner
-├── test_challenge2.py          # Automated test suite (100% passing)
+challenge_2_rag/
+├── __init__.py                   # Package exports
+├── README.md                     # Architectural and usage documentation
+├── agent.py                      # ADK discovery entrypoint (root_agent & agent)
+├── main.py                       # Automated showcase and interactive CLI runner
+├── test_challenge2.py            # Automated test suite
 ├── agents/
 │   ├── __init__.py
-│   ├── rag_agent.py            # Root RAG Coordinator with strict citation rules & tools
-│   ├── doc_search_agent.py     # Specialist sub-agent for deep document retrieval
-│   └── doc_summarizer_agent.py # Specialist sub-agent for policy synthesis & executive summaries
+│   ├── rag_agent.py              # Root router coordinating sub-agents via AgentTool
+│   ├── doc_search_agent.py       # Private search sub-agent (VertexAiRagRetrieval)
+│   ├── basic_search_agent.py     # Live web search sub-agent (google_search)
+│   └── doc_summarizer_agent.py   # Multi-document comparison & synthesis sub-agent
 ├── tools/
 │   ├── __init__.py
-│   ├── rag_tools.py            # search_knowledge_base, read_document, list_documents_catalog, fetch_gcs_document
-│   └── gcs_utils.py            # Document loading, markdown section parsing, GCS bucket sync
-└── docs/                       # Synthetic Enterprise Documentation Library
+│   ├── rag_engine_store.py       # Vertex AI RAG Engine corpus management & retrieval
+│   ├── rag_tools.py              # Document reader, catalog, GCS fetch, RAG exports
+│   └── gcs_utils.py              # Markdown parser, deduplication, and GCS sync
+└── docs/                         # Enterprise documentation synced to GCS & RAG Engine
     ├── company_policies.md
     ├── it_security_protocols.md
     ├── cloud_architecture_guidelines.md
@@ -113,35 +109,35 @@ cd ~/skills-validation-workshop-joe-gallagher
 1. In Cloud Shell, click **Web Preview** (top right) $\rightarrow$ **Preview on port 8000**.
 2. Select **`challenge_2_rag`** from the agent dropdown.
 3. Test sample queries:
-   - *"What are the rules regarding parental leave and home office stipends?"*
-   - *"What are the mandatory requirements for MFA authentication and what are the lifecycle transition rules for Google Cloud Storage (GCS) buckets?"*
-   - *"What is the response time SLA for P0 issues under Enterprise Premier support, and what is the base monthly pricing for NovaAI Engine?"*
-4. Take screenshots of the chat responses, tool invocations, and session inspector for submission.
+   - **Private RAG:** *"What are NovaCorp's rules regarding parental leave and home office stipends?"*
+   - **Live Google Search:** *"Search Google for what FIDO2 WebAuthn hardware security keys are and list two popular vendors."*
+   - **Hybrid (Private RAG + Google Search):** *"First, check NovaCorp's annual home office equipment allowance in POL-2026-V3. Then search Google for current ergonomic standing desk prices to see if the allowance covers one."*
+4. Capture screenshots of the tool routing events and grounded response for submission.
 
 ### 2. Automated Test Suite
-Run the test suite verifying document parsing, tool execution, state tracking, and discovery exports:
+Run the test suite verifying document deduplication, Vertex AI RAG corpus resolution/querying, agent hierarchy, and discovery exports:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/test_challenge2.py
+python3 challenge_2_rag/test_challenge2.py
 ```
 
 ### 3. Automated CLI Showcase
-Run the end-to-end multi-query showcase with live session state inspection:
+Run the end-to-end 3-turn showcase (Private RAG, Google Search, Hybrid):
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/main.py
+python3 challenge_2_rag/main.py
 ```
 
 ### 4. Interactive CLI Chat Mode
-Chat with the RAG agent directly in your terminal:
+Chat with the RAG coordinator directly in your terminal:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/main.py --interactive
+python3 challenge_2_rag/main.py --interactive
 ```
 
-### 5. Sync Documentation to Google Cloud Storage (GCS) Bucket (Optional)
-If you create a GCS bucket (e.g. `gs://my-docs-bucket-name`), sync the synthetic documentation library to it with:
+### 5. Sync Documentation to Google Cloud Storage (GCS) Bucket
+Upload the documentation library to a GCS bucket:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/main.py --sync-gcs <YOUR_BUCKET_NAME>
+python3 challenge_2_rag/main.py --sync-gcs <YOUR_BUCKET_NAME>
 ```
