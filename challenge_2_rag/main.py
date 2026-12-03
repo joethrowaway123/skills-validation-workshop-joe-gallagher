@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Main runner for Challenge 2: Enterprise RAG Agent with Document Storage & Grounded Retrieval.
+"""Main runner for Challenge 2: Enterprise RAG Agent with Vertex AI RAG Engine & Google Search.
 
-This script demonstrates:
-1. Enterprise Knowledge Base & Document Storage indexing.
-2. Grounded semantic and keyword search via ADK tools.
-3. Multi-turn citation-grounded RAG query execution.
-4. Interactive terminal chat and GCS sync helper.
+Demonstrates:
+1. Live Google Cloud Vertex AI RAG Engine corpus + GCS document bucket.
+2. Root router routing private enterprise queries to `doc_search_agent` (VertexAiRagRetrieval).
+3. Root router routing public web queries to `basic_search_agent` (google_search).
+4. Hybrid synthesis combining private RAG citations with live Google Search results.
 """
 
 import argparse
@@ -19,7 +19,7 @@ os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "True")
 os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
 os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-central1")
 
-# Add challenge-2-rag dir to sys.path
+# Add challenge_2_rag dir to sys.path
 CHALLENGE_DIR = Path(__file__).resolve().parent
 if str(CHALLENGE_DIR) not in sys.path:
     sys.path.insert(0, str(CHALLENGE_DIR))
@@ -30,9 +30,11 @@ from google.genai import types
 
 from agents.rag_agent import create_rag_agent
 from tools.gcs_utils import (
-    load_local_documents,
+    get_default_bucket_name,
+    get_unique_local_documents,
     upload_docs_to_gcs_bucket,
 )
+from tools.rag_engine_store import resolve_rag_corpus_name
 
 APP_NAME = "challenge_2_rag"
 USER_ID = "joe_gallagher"
@@ -46,7 +48,7 @@ def print_banner(title: str):
 
 
 async def send_message_and_stream(runner: Runner, user_msg: str, user_id: str, session_id: str):
-    """Sends a message to the ADK runner and streams events and citations in real-time."""
+    """Sends a message to the ADK runner and streams tool routing and responses."""
     print(f"\n👤 [User]: {user_msg}\n")
     content = types.Content(role="user", parts=[types.Part(text=user_msg)])
 
@@ -59,26 +61,26 @@ async def send_message_and_stream(runner: Runner, user_msg: str, user_id: str, s
         if event.actions and event.actions.transfer_to_agent:
             print(f"   ↳ 🔀 [Handoff]: Transferring to '{event.actions.transfer_to_agent}'")
 
-        if event.is_final_response():
-            if event.content and event.content.parts:
-                for part in event.content.parts:
-                    if hasattr(part, "text") and part.text:
-                        print(f"\n💬 [{event.author} Grounded Response]:\n{part.text.strip()}\n")
-                    elif hasattr(part, "function_call") and part.function_call:
-                        print(f"⚙️ [{event.author} Tool Call]: {part.function_call.name}({part.function_call.args})")
+        if event.content and event.content.parts:
+            for part in event.content.parts:
+                if getattr(part, "function_call", None):
+                    print(f"   ⚙️ [Tool Route]: {part.function_call.name}({part.function_call.args})")
+                elif getattr(part, "text", None) and event.is_final_response():
+                    print(f"\n💬 [{event.author} Grounded Response]:\n{part.text.strip()}\n")
 
 
 async def run_automated_showcase():
-    """Runs a complete end-to-end automated demonstration of Challenge 2 RAG capabilities."""
-    print_banner("CHALLENGE 2: ENTERPRISE RAG AGENT WITH DOCUMENT REPOSITORY")
-    print("Initializing ADK RAG Agent, Document Index, and Session Service...")
+    """Runs an end-to-end automated demonstration of Challenge 2 routing."""
+    print_banner("CHALLENGE 2: VERTEX AI RAG ENGINE + GOOGLE SEARCH ROUTER")
+    corpus_name = resolve_rag_corpus_name()
+    bucket_name = get_default_bucket_name()
+    unique_docs = get_unique_local_documents()
 
-    # Display indexed document store
-    docs = load_local_documents()
-    unique_docs = {d["id"]: d for d in docs.values()}
-    print(f"📚 Indexed {len(unique_docs)} Corporate Documents in Knowledge Store:")
-    for doc_id, doc in unique_docs.items():
-        print(f"   • [{doc_id}] {doc['title']} ({doc['category']})")
+    print(f"☁️  Vertex AI RAG Corpus : {corpus_name}")
+    print(f"🪣  GCS Docs Bucket      : gs://{bucket_name}/docs/")
+    print(f"📚  Corporate Documents  : {len(unique_docs)} indexed documents")
+    for doc in unique_docs:
+        print(f"   • [{doc['id']}] {doc['title']} ({doc['category']})")
 
     rag_agent = create_rag_agent()
     session_service = InMemorySessionService()
@@ -96,35 +98,36 @@ async def run_automated_showcase():
         session_service=session_service,
     )
 
-    # -------------------------------------------------------------------------
-    # DEMO TURN 1: HR Policy & Benefits Query
-    # -------------------------------------------------------------------------
-    print_banner("DEMO QUERY 1: HR & Leave Policy (Parental Leave & Home Office Stipend)")
+    # TURN 1: Private Vertex AI RAG Query
+    print_banner("DEMO QUERY 1: Private Enterprise RAG (Parental Leave & MFA Policy)")
     await send_message_and_stream(
         runner,
-        user_msg="What are NovaCorp's policies regarding parental leave duration and home office equipment stipends? Please cite the document ID and sections.",
+        user_msg=(
+            "What are NovaCorp's policies for parental leave duration and mandatory MFA "
+            "authentication? Cite the document IDs and sections."
+        ),
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
 
-    # -------------------------------------------------------------------------
-    # DEMO TURN 2: IT Security & Cloud Storage Architecture
-    # -------------------------------------------------------------------------
-    print_banner("DEMO QUERY 2: IT Security & Cloud Storage Policy")
+    # TURN 2: Public Live Google Search Query
+    print_banner("DEMO QUERY 2: Live Google Search (External Web Query)")
     await send_message_and_stream(
         runner,
-        user_msg="What are the mandatory requirements for MFA authentication and what are the lifecycle transition rules for Google Cloud Storage (GCS) buckets?",
+        user_msg="Search the web for what FIDO2 WebAuthn hardware security keys are and name two common vendors.",
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
 
-    # -------------------------------------------------------------------------
-    # DEMO TURN 3: Support SLA & Product Pricing
-    # -------------------------------------------------------------------------
-    print_banner("DEMO QUERY 3: Customer Support SLA & Product Pricing")
+    # TURN 3: Hybrid Private RAG + Live Google Search Query
+    print_banner("DEMO QUERY 3: Hybrid Query (Internal Allowance + Live Market Pricing)")
     await send_message_and_stream(
         runner,
-        user_msg="What is the response time SLA for P0 issues under Enterprise Premier support, and what is the base monthly pricing for NovaAI Engine?",
+        user_msg=(
+            "First, check NovaCorp's annual home office equipment allowance in POL-2026-V3. "
+            "Then use Google Search to find the current price range of an ergonomic standing desk "
+            "to see if the allowance covers it."
+        ),
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
@@ -136,13 +139,14 @@ async def run_automated_showcase():
     for k, v in session.state.items():
         print(f"  • {k}: {v}")
 
-    print_banner("DEMONSTRATION COMPLETE — ALL RAG CAPABILITIES VERIFIED")
+    print_banner("DEMONSTRATION COMPLETE — PRIVATE RAG + GOOGLE SEARCH VERIFIED")
 
 
 async def run_interactive_mode():
-    """Runs an interactive chat loop with the RAG agent."""
-    print_banner("CHALLENGE 2: INTERACTIVE RAG PLAYGROUND CLI")
-    print("Type your questions about NovaCorp policies, IT security, cloud architecture, or SLAs.")
+    """Runs an interactive chat loop with the RAG coordinator."""
+    print_banner("CHALLENGE 2: INTERACTIVE RAG + GOOGLE SEARCH CLI")
+    print(f"Vertex AI RAG Corpus: {resolve_rag_corpus_name()}")
+    print("Ask about NovaCorp policies, IT security, cloud architecture, SLAs, or live web topics.")
     print("Type 'exit', 'quit', or 'q' to end the session.\n")
 
     rag_agent = create_rag_agent()
@@ -181,7 +185,7 @@ async def run_interactive_mode():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Challenge 2: Enterprise RAG Agent Runner")
+    parser = argparse.ArgumentParser(description="Challenge 2: Enterprise RAG + Google Search Runner")
     parser.add_argument(
         "--interactive",
         action="store_true",

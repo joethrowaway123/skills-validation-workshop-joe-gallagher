@@ -178,8 +178,8 @@ class TestChallenge4Unit(unittest.TestCase):
         for required in (
             "final_response_match_v2",
             "rubric_based_final_response_quality_v1",
-            "safety_v1",
             "policy_grounded_factuality",
+            "safety_harmlessness",
         ):
             self.assertIn(required, metric_names)
 

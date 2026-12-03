@@ -1,13 +1,23 @@
 """Document storage and GCS synchronization utilities for Challenge 2 RAG."""
 
+import logging
 import os
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
+logger = logging.getLogger(__name__)
 
 # Default local documents directory
 DEFAULT_DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
+DEFAULT_PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+DEFAULT_GCS_BUCKET = os.environ.get("RAG_GCS_BUCKET", f"{DEFAULT_PROJECT_ID}-rag-docs")
+
+
+def get_default_bucket_name() -> str:
+    """Returns the default GCS bucket name for Challenge 2 enterprise documents."""
+    project_id = os.environ.get("GOOGLE_CLOUD_PROJECT", DEFAULT_PROJECT_ID)
+    return os.environ.get("RAG_GCS_BUCKET", f"{project_id}-rag-docs")
 
 
 def get_docs_directory() -> Path:
@@ -16,6 +26,19 @@ def get_docs_directory() -> Path:
     if env_dir:
         return Path(env_dir)
     return DEFAULT_DOCS_DIR
+
+
+def get_unique_local_documents() -> List[Dict[str, Any]]:
+    """Returns a deduplicated list of parsed local documents (one entry per document ID)."""
+    docs_map = load_local_documents()
+    seen_ids = set()
+    unique_docs: List[Dict[str, Any]] = []
+    for doc in docs_map.values():
+        doc_id = doc.get("id")
+        if doc_id and doc_id not in seen_ids:
+            seen_ids.add(doc_id)
+            unique_docs.append(doc)
+    return unique_docs
 
 
 def load_local_documents() -> Dict[str, Dict[str, Any]]:
@@ -131,12 +154,15 @@ def fetch_from_gcs_bucket(bucket_name: str, object_name: str) -> Optional[str]:
     """
     try:
         from google.cloud import storage
+
         client = storage.Client()
         bucket = client.bucket(bucket_name)
         blob = bucket.blob(object_name)
         if blob.exists():
             return blob.download_as_text()
-    except Exception as e:
+        logger.warning("GCS object gs://%s/%s does not exist.", bucket_name, object_name)
+    except Exception as exc:
+        logger.warning("Failed to fetch gs://%s/%s: %s", bucket_name, object_name, exc)
         return None
     return None
 

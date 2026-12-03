@@ -92,13 +92,12 @@ challenge-2-rag/
 
 | Requirement | Implementation Component | Details |
 | :--- | :--- | :--- |
-| **Google Cloud RAG Data Store** | `tools/rag_engine_store.py`, `tools/rag_tools.py` | Implements RAG Data Store creation & querying using Google Cloud tools (Vertex AI RAG Engine / `ragCorpora`, Vertex AI Search & AI Applications, and BigQuery ML Vector Search). |
-| **Google Search Agent** | `agents/basic_search_agent.py`, `agent.py` | Implements `basic_search_agent` using `google.adk.tools.google_search` to answer questions over the live web. |
-| **ADK RAG Agent** | `agents/rag_agent.py`, `agent.py` | Built strictly using `google.adk.agents.Agent` powered by Gemini on Vertex AI. |
-| **Document Storage & Bucket Plan** | `docs/*.md`, `tools/gcs_utils.py`, `tools/rag_tools.py` | Supports local document staging and direct GCS bucket reads (`gs://<bucket>/docs/`) with sync utilities. |
-| **Grounded Retrieval & Citations** | `tools/rag_tools.py`, `agents/rag_agent.py` | Extracts exact section excerpts and enforces citations (`[DOC-ID]`, Title, Section). |
-| **Session State Tracking** | `ToolContext` integration | Automatically logs `search_history`, `last_retrieved_docs`, and `last_read_doc` in session state. |
-| **Specialized Sub-Agents** | `agents/doc_search_agent.py`, `agents/doc_summarizer_agent.py` | Dedicated agents for targeted retrieval and multi-document synthesis. |
+| **Google Cloud RAG Datastore** | `tools/rag_engine_store.py`, GCS `gs://<project>-rag-docs/docs/` | Uses real **Google Cloud Vertex AI RAG Engine** (`agentplatform.Client.rag`) with corpus `novacorp-enterprise-knowledge` (`projects/qwiklabs-gcp-01-ee1df2eabe3f/locations/us-central1/ragCorpora/3394750946851422208`) populated from GCS. |
+| **Private Search Sub-Agent** | `agents/doc_search_agent.py` | Grounded directly via ADK's `VertexAiRagRetrieval` tool (`retrieve_enterprise_docs`) against the live Vertex AI RAG Engine corpus. |
+| **Google Search Sub-Agent** | `agents/basic_search_agent.py` | Grounded via ADK's `google_search` tool for live public internet queries. |
+| **Policy Synthesis Sub-Agent** | `agents/doc_summarizer_agent.py` | Uses `query_rag_data_store`, `read_document`, and `list_documents_catalog` for multi-document comparisons. |
+| **Root Routing Agent** | `agents/rag_agent.py`, `agent.py` | `rag_coordinator` wraps the specialized sub-agents in `AgentTool` so it can route private, public, or hybrid queries in a single turn without hitting Gemini's single-built-in-tool limit. |
+| **Session State Tracking** | `ToolContext` integration | Logs `search_history`, `last_retrieved_docs`, `last_read_doc`, `active_rag_corpus`, `last_rag_query`, and `gcs_last_read` in session state. |
 | **Agent Playground Integration** | `agent.py`, root `run_web.sh` | Discovered by `adk web` as `challenge_2_rag` in the Agent Playground dropdown. |
 
 ---
