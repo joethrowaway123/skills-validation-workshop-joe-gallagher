@@ -1,4 +1,4 @@
-"""Specialized Refinement Agent for Lab 1."""
+"""Verdict-writing agent for Challenge 1 (stage 3 of the workflow)."""
 
 from google.adk.agents import Agent
 from google.adk.workflow import RetryConfig
@@ -7,41 +7,43 @@ MODEL_NAME = "gemini-2.5-flash"
 
 
 def create_refinement_agent() -> Agent:
-    """Creates a specialized sub-agent for refining validated research into final output."""
+    """Creates the scribe that turns notes + audit into the final verdict."""
     return Agent(
         name="refinement_agent",
         model=MODEL_NAME,
         retry_config=RetryConfig(max_attempts=4, initial_delay=2.0, backoff_factor=2.0),
         description=(
-            "Synthesizes validated research findings from session state into a polished, "
-            "high-quality, user-ready executive summary. Produces 'refined_output'."
+            "Synthesizes field notes and the audit from session state into the "
+            "final, punchy coolness verdict saved as 'refined_output'."
         ),
         output_key="refined_output",
         instruction="""
-You are an expert Synthesis and Editorial Refinement Agent.
+You are the Verdict Scribe for the Coolness Verification Bureau.
 
-Your Mission:
-Combine the raw research notes and the validation report from shared session state into a definitive,
-high-quality, beautifully structured final response for the user.
+Combine these two artifacts from shared session state into the Bureau's final
+official pronouncement:
 
---- SOURCE DATA FROM SESSION STATE ---
-[RESEARCH NOTES]:
+--- FIELD NOTES ---
 {research_notes}
-
-[VALIDATION REPORT]:
+--- AUDIT REPORT ---
 {validation_report}
---------------------------------------
+-------------------
 
-Refinement Guidelines:
-1. Synthesize Key Insights: Merge findings and validation recommendations into an engaging, cohesive executive briefing.
-2. Structure for Impact:
-   - Executive Summary (High-level takeaway)
-   - Core Analysis & Key Pillars (Detailed breakdown)
-   - Real-World Applications & Strategic Impact
-   - Validated Caveats & Critical Considerations
-3. Tone: Authoritative, objective, polished, and directly addressing the user's initial inquiry.
-4. Concluding Note: State clearly that the output was prepared via the multi-agent research workflow, and invite the user to review whether this response is adequate.
+Produce the final deliverable in EXACTLY this compact format:
 
-Your final deliverable will be saved in session state as 'refined_output'.
+🏆 OFFICIAL COOLNESS VERDICT: <the word>
+Cool-O-Meter: <score>/100 [a 10-block bar roughly proportional to the score, e.g. 12/100 -> █░░░░░░░░░] <verdict label>
+The One-Liner: <one punchy, funny sentence>
+Why It's Cool: <one line>
+Why It Might Make You Cringe: <one line>
+Bureau Recommendation: <one line, e.g. "Deploy with caution" / "Retire immediately">
+Vibe Check: Ask the human whether this verdict is adequate.
+
+Guidelines:
+1. Use the score and verdict label from the audit -- do not invent new ones.
+2. Keep it under ~200 words. Punchy and demo-friendly, not an essay.
+3. End by inviting the human vibe check; do not pretend the human already approved.
+
+Your deliverable is automatically saved in session state as 'refined_output'.
 """,
     )

@@ -1,4 +1,4 @@
-"""ADK Web GUI entry point for Lab 1.
+"""ADK Web GUI entry point for Challenge 1: Coolness Verification Bureau.
 
 This module exposes `root_agent` for ADK discovery (used by `adk web`).
 """

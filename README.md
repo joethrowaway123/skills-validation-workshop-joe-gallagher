@@ -15,9 +15,9 @@ The goal of this workshop is to design, implement, test, and demonstrate 5 disti
 
 | Lab / Challenge | Title & Primary Goal | Status |
 | :--- | :--- | :--- |
-| **Challenge 1** (`challenge_1_workflows`) | **Multi-Agent System with Workflow, Session State, and HITL**<br/>Root agent routing, 3-stage sequential workflow (Research $\rightarrow$ Validate $\rightarrow$ Refine), data passing via session state, and human feedback. | **Completed & Verified** |
+| **Challenge 1** (`challenge_1_workflows`) | **The Coolness Verification Bureau** — a funny multi-agent system that decides if a user's "new cool kid" slang word is cool.<br/>Root agent routing/handoffs, 3-stage sequential workflow (Research $\rightarrow$ Validate $\rightarrow$ Refine), data passing via session state, and human-in-the-loop vibe check. | **Completed & Verified** |
 | **Challenge 2** (`challenge_2_rag`) | **Enterprise RAG Agent with Document Storage & Grounded Retrieval**<br/>Grounded knowledge base search, multi-document policy synthesis, Cloud Storage bucket integration, and strict citations. | **Completed & Verified** |
-| **Lab 3** | *Upcoming Lab 3* | Scaffolded |
+| **Challenge 3** (`challenge_3_mcp`) | **Custom MCP server + Google-provided MCP server** — Python functions exposed as MCP tools, a Google documentation MCP sub-agent, and a root router. | **Completed & Verified** |
 | **Lab 4** | *Upcoming Lab 4* | Scaffolded |
 | **Lab 5** | *Upcoming Lab 5* | Scaffolded |
 
@@ -45,22 +45,23 @@ export GOOGLE_CLOUD_LOCATION=us-central1
 skills-validation-workshop-joe-gallagher/
 ├── README.md                 # This root orientation and guidelines guide
 ├── run_web.sh                # 1-click launcher for ADK Web GUI server (Cloud Shell ready)
-├── challenge_1_workflows/    # Challenge 1: Multi-Agent System with Workflow, Session State & HITL
+├── challenge_1_workflows/    # Challenge 1: The Coolness Verification Bureau (slang verdicts)
 │   ├── README.md             # Detailed Challenge 1 architectural & usage guide
 │   ├── agent.py              # ADK discovery entrypoint (exposes root_agent)
 │   ├── __init__.py           # Package exports
 │   ├── workflow.py           # 3-Stage SequentialAgent pipeline
-│   ├── main.py               # Automated showcase & interactive CLI runner
+│   ├── main.py               # 4-turn automated showcase & interactive CLI runner
 │   ├── test_challenge1.py    # Standalone automated test suite (100% passing)
 │   ├── agents/               # Specialized ADK LlmAgents
-│   │   ├── root_agent.py     # Root coordinator with routing & sub_agents
-│   │   ├── greeting_agent.py # Greets & explains system capabilities
-│   │   ├── researcher.py     # Queries knowledge base & writes research_notes
-│   │   ├── validator.py      # Fact-checks notes & writes validation_report
-│   │   ├── refiner.py        # Executive synthesis & writes refined_output
-│   │   └── feedback_agent.py # Solicits human adequacy rating & logs review
+│   │   ├── root_agent.py     # Chief Vibe Officer: routing & handoffs
+│   │   ├── greeting_agent.py # Front Desk Hype Coordinator
+│   │   ├── researcher.py     # Slang Field Researcher -> research_notes
+│   │   ├── validator.py      # Cringe Auditor -> validation_report
+│   │   ├── refiner.py        # Verdict Scribe -> refined_output
+│   │   └── feedback_agent.py # Vibe Check Referee (human input) -> human_feedback
 │   └── tools/
-│       └── research_tools.py # Tools using ADK ToolContext (search_knowledge_base, record_feedback)
+│       ├── slang_tools.py    # ADK ToolContext tools (look_up_slang, record_feedback)
+│       └── research_tools.py # Backwards-compatible re-exports
 ├── challenge_2_rag/          # Challenge 2: Enterprise RAG Agent with Document Storage & Grounding
 │   ├── README.md             # Detailed Challenge 2 architectural & usage guide
 │   ├── agent.py              # ADK discovery entrypoint (exposes root_agent)
@@ -80,6 +81,18 @@ skills-validation-workshop-joe-gallagher/
 │       ├── cloud_architecture_guidelines.md
 │       ├── customer_support_faq.md
 │       └── product_catalog.md
+├── challenge_3_mcp/          # Challenge 3: Custom Python MCP server + Google Developer Knowledge MCP server
+│   ├── README.md             # Detailed Challenge 3 architectural & usage guide
+│   ├── agent.py              # ADK discovery entrypoint (root_agent / agent)
+│   ├── __init__.py           # Package exports
+│   ├── main.py               # 4-turn automated showcase & interactive CLI runner
+│   ├── test_challenge3.py    # Standalone automated test suite (no LLM calls)
+│   ├── agents/               # Router + two MCP-backed sub-agents
+│   │   ├── root_agent.py     # mcp_router: routes by capability
+│   │   ├── custom_mcp_agent.py # Sub-agent using our custom Python MCP server
+│   │   └── google_knowledge_agent.py # Sub-agent using Google's existing MCP server
+│   └── mcp_server/           # Custom MCP server
+│       └── server.py         # 8 Python functions exposed as MCP tools over stdio
 ├── lab3/                     # Lab 3: Upcoming
 ├── lab4/                     # Lab 4: Upcoming
 └── lab5/                     # Lab 5: Upcoming
@@ -119,12 +132,17 @@ adk web --port 8000 --allow_origins "*" .
 
 ## 5. Challenge 1 Details & How to Run
 
+### Theme: The Coolness Verification Bureau
+The user proposes a "new cool kid" word (e.g. `"Is 'skibidi' cool?"`) and a funny but
+rigorous bureaucracy of ADK agents decides whether it is cool. Designed for a fast,
+memorable demo of every requirement.
+
 ### Goal & Requirements
 - Build a multi-agent system composed of specialized sub-agents coordinated by a root agent.
 - Route incoming requests to the appropriate sub-agent and implement handoffs.
 - Execute a deterministic 3-stage research workflow: **Research** $\rightarrow$ **Validate** $\rightarrow$ **Refine**.
 - Pass intermediate data across agents using shared **Session State**.
-- **Bonus:** Solicit **Human-in-the-Loop** input to validate response adequacy.
+- **Bonus:** Solicit **Human-in-the-Loop** input ("was that verdict adequate?") via the Vibe Check Referee.
 
 ### Execution Options for Challenge 1
 
@@ -196,9 +214,47 @@ For full architectural diagrams and internal flow details, see [`challenge_2_rag
 
 ---
 
-## 7. Labs 3 through 5 (Upcoming)
+## 7. Challenge 3 Details & How to Run
 
-As new workshop labs are built, each will reside in its own folder (`lab3/`, `lab4/`, `lab5/`) and follow the exact same ADK conventions:
+### Goal & Requirements
+- Build a custom MCP server that exposes Python functions as callable tools.
+- Configure a sub-agent to use the custom MCP server via `McpToolset` (stdio).
+- Configure a second sub-agent to use an existing MCP server provided by Google
+  (Google's Developer Knowledge MCP server over Streamable HTTP).
+- Create a root agent that routes questions to the appropriate MCP sub-agent.
+
+### Execution Options for Challenge 3
+
+#### 1. Automated CLI Showcase
+```bash
+cd ~/skills-validation-workshop-joe-gallagher
+python3 challenge_3_mcp/main.py
+```
+
+#### 2. Interactive Terminal Chat
+```bash
+cd ~/skills-validation-workshop-joe-gallagher
+python3 challenge_3_mcp/main.py --interactive
+```
+
+#### 3. Tool Discovery / Automated Tests (no LLM calls)
+```bash
+cd ~/skills-validation-workshop-joe-gallagher
+python3 challenge_3_mcp/main.py --list-tools
+python3 challenge_3_mcp/main.py --list-google-tools
+python3 challenge_3_mcp/test_challenge3.py
+```
+
+The MCP Python SDK is required: `python3 -m pip install "google-adk[mcp]"`.
+In the ADK Web dropdown select **`challenge_3_mcp`**. The folder uses underscores
+because ADK only accepts Python identifiers as app names.
+For full architecture and usage details, see [`challenge_3_mcp/README.md`](./challenge_3_mcp/README.md).
+
+---
+
+## 8. Labs 4 and 5 (Upcoming)
+
+As new workshop labs are built, each will reside in its own folder (`lab4/`, `lab5/`) and follow the exact same ADK conventions:
 - **`agent.py`**: Exports `root_agent` and `agent` for automatic discovery by `adk web`.
 - **`main.py`**: Provides automated CLI showcase and `--interactive` mode.
 - **`test_labX.py`**: Comprehensive automated test script.
@@ -206,7 +262,7 @@ As new workshop labs are built, each will reside in its own folder (`lab3/`, `la
 
 ---
 
-## 8. Context Recovery Instructions for AI Agents
+## 9. Context Recovery Instructions for AI Agents
 
 > [!TIP]
 > **Instructions for Future Agent Invocations / Context Clears:**
@@ -215,4 +271,6 @@ As new workshop labs are built, each will reside in its own folder (`lab3/`, `la
 > 2. **Model:** Use `gemini-2.5-flash` with Vertex AI configuration (`GOOGLE_GENAI_USE_VERTEXAI=True`, project `qwiklabs-gcp-01-ee1df2eabe3f`, location `us-central1`).
 > 3. **Rate Limits:** Include `RetryConfig(max_attempts=4, initial_delay=2.0, backoff_factor=2.0)` from `google.adk.workflow` on all LLM sub-agents to handle sequential multi-agent rate spikes gracefully.
 > 4. **Discovery:** Always maintain an `agent.py` in each lab folder assigning `root_agent = create_root_agent()` and `agent = root_agent`.
-> 5. **Web GUI:** Run with `./run_web.sh` or `adk web --port 8000 --allow_origins "*" .`.
+> 5. **Web GUI:** Run with `./run_web.sh` or `adk web --port 8000 --allow_origins "*" .`
+> 6. **Challenge 1 theme:** The Coolness Verification Bureau — demo with `python3 challenge_1_workflows/main.py` (4 themed turns: routing, workflow, state inspection, HITL).
+> 7. **Challenge 3:** Custom MCP server (`challenge_3_mcp/mcp_server/server.py`) + Google's Developer Knowledge MCP server; demo with `python3 challenge_3_mcp/main.py`. `McpToolset` needs `pip install "google-adk[mcp]"`.

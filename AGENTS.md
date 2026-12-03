@@ -1,0 +1,38 @@
+# Repository guidance
+
+`opencode.json` already loads `README.md` as an instruction and wires the `adk-docs` MCP server. Use `adk-docs` to verify `google-adk` signatures before writing agent code instead of guessing.
+
+## Hard constraints
+- Use `google-adk` only (`Agent`/`LlmAgent`, `SequentialAgent`, `ToolContext`, `Runner`, `InMemorySessionService`, `McpToolset`). No LangChain, CrewAI, AutoGen, or raw LLM wrappers. Model is `gemini-2.5-flash` on Vertex AI.
+- LLM sub-agents carry `RetryConfig(max_attempts=4, initial_delay=2.0, backoff_factor=2.0)` imported from `google.adk.workflow` (unusual module path, required in this installed ADK version).
+
+## Layout & entrypoints
+- Implemented apps: `challenge_1_workflows`, `challenge_2_rag`, `challenge_3_mcp`. `lab4/` and `lab5/` are README-only placeholders; `lab3/` listed in `README.md` does not exist on disk.
+- Every app directory MUST be a valid Python identifier (underscores, no hyphens): ADK 2.13's `/list-apps` discovers hyphenated folders, but `POST /run_sse` returns 404 (`Invalid agent name`).
+- Each app's `agent.py` exports `root_agent` and `agent` for `adk web`. `main.py` is a standalone CLI demo, not used by `adk web`.
+- Keep the `try: from .agents... / except ImportError: from agents...` dual-import pattern: `main.py` and `test_challenge*.py` prepend the challenge dir to `sys.path` and import bare `agents.*`/`tools.*`, while `adk web` imports the package relatively.
+
+## Commands (from repo root)
+- Standalone tests (no pytest, no LLM calls):
+  - `python3 challenge_1_workflows/test_challenge1.py`
+  - `python3 challenge_2_rag/test_challenge2.py`
+  - `python3 challenge_3_mcp/test_challenge3.py`
+- CLI demos (call live Gemini on Vertex AI):
+  - `python3 challenge_1_workflows/main.py` (`--interactive` for chat)
+  - `python3 challenge_2_rag/main.py` (`--interactive`, `--sync-gcs BUCKET`)
+  - `python3 challenge_3_mcp/main.py` (`--interactive`, `--list-tools`, `--list-google-tools`)
+- Web UI: `./run_web.sh` runs `adk web` on port 8000 with `--allow_origins "*"` (required for Cloud Shell proxy; pass `--port N` for another port). Check port 8000 is free first — a second instance fails with `Errno 98`. Verify apps via `curl localhost:8000/list-apps`.
+
+## Environment & framework quirks
+- No `pyproject.toml`, `requirements.txt`, lockfile, venv, or CI config. `google-adk` (2.13.0) is installed system-wide; `mcp` (2.3.0) is installed in `~/.local` (for `McpToolset` and Challenge 3's custom MCP server).
+- All three `main.py` and `test_challenge*.py` files set `GOOGLE_GENAI_USE_VERTEXAI=True`, `GOOGLE_CLOUD_PROJECT=qwiklabs-gcp-01-ee1df2eabe3f`, `GOOGLE_CLOUD_LOCATION=us-central1` via `os.environ.setdefault`; `run_web.sh` exports them. Auth uses ambient ADC.
+- State templating: `{key}` injects `session.state[key]` (written via `output_key`) and raises `KeyError` if absent. Use `{key?}` for keys that may not exist yet (see `challenge_1_workflows/agents/feedback_agent.py`).
+- Startup warning about missing `context_cache_config` is informational, not an error.
+- `challenge_2_rag/tools/rag_engine_store.py` is an in-memory simulation (`_RAG_DATA_STORES`), not real Vertex RAG API calls; tests assert on its formatted strings. Only `tools/gcs_utils.py` hits GCS (optional).
+- MCP SDK v2 (`mcp>=2`) renamed `FastMCP` to `MCPServer` (`mcp.server.mcpserver.MCPServer`); `challenge_3_mcp/mcp_server/server.py` shims both v2 and v1. Pin `mcp<2` only if adding v1-only code.
+- Stdio MCP subprocesses (`StdioServerParameters`) do NOT inherit custom env vars via `get_default_environment()` — pass `env=...` explicitly on `StdioServerParameters` when a server needs one (e.g., `GOOGLE_MAPS_API_KEY`).
+- In standalone scripts/tests, `McpToolset.get_tools()` and `await toolset.close()` must run in the same `asyncio` event loop to avoid subprocess cleanup warnings.
+- Google's Developer Knowledge MCP (`https://developerknowledge.googleapis.com/mcp`) requires `developerknowledge.googleapis.com` enabled on the project and ADC credentials bound to a quota project (`creds.with_quota_project(...)` + `X-Goog-User-Project`). Pass those headers directly in `StreamableHTTPConnectionParams(headers=...)` — `header_provider` is skipped when `readonly_context` is `None`.
+
+## Docs traps
+- `challenge_2_rag/README.md` uses `challenge-2-rag` (hyphens) in command examples; the real directory is `challenge_2_rag`.

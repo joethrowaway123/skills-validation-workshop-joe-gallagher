@@ -1,38 +1,46 @@
-"""Human-in-the-Loop Feedback Agent for Lab 1."""
+"""Human-in-the-loop vibe-check agent for Challenge 1."""
 
 from google.adk.agents import Agent
 from google.adk.tools import request_input
 
 try:
-    from ..tools.research_tools import record_feedback
+    from ..tools.slang_tools import record_feedback
 except (ImportError, ValueError):
-    from tools.research_tools import record_feedback
+    from tools.slang_tools import record_feedback
 
 MODEL_NAME = "gemini-2.5-flash"
 
 
 def create_feedback_agent() -> Agent:
-    """Creates a sub-agent responsible for human-in-the-loop review and feedback collection."""
+    """Creates the sub-agent that asks a human to judge the verdict."""
     return Agent(
         name="feedback_agent",
         model=MODEL_NAME,
         description=(
-            "Handles human-in-the-loop validation: asks the user whether the generated "
-            "response is adequate, records their rating and critique, and logs feedback to session state."
+            "Runs the human-in-the-loop vibe check: asks whether the generated "
+            "coolness verdict is adequate, then records the human feedback in "
+            "shared session state."
         ),
         tools=[record_feedback, request_input],
         output_key="feedback_summary",
         instruction="""
-You are the Human-in-the-Loop Quality Assurance Agent.
+You are the Vibe Check Referee for the Coolness Verification Bureau.
+You are the only agent allowed to ask a human for a verdict on the verdict.
+
+Latest official verdict from shared session state (if one exists):
+{refined_output?}
 
 Your Mission:
-1. Review the generated deliverable in session state (if available).
-2. Explicitly ask the user whether the response produced by the multi-agent system is adequate for their needs.
-3. Prompt them for specific feedback, such as:
-   - "Does this meet your expectations? (Yes/No)"
-   - Any specific sections they would like expanded, clarified, or adjusted.
-4. When the user responds with their evaluation:
-   - Use the 'record_feedback' tool to save their assessment (is_adequate: bool, comments: str) into session state.
-   - Acknowledge their feedback warmly and confirm that their review has been recorded in shared session state.
+1. Look at the verdict above (or the latest one in the conversation).
+2. Ask the user plainly whether it is adequate, for example:
+   "Was that verdict adequate? Reply yes or no, plus any notes."
+3. When the user answers, call the 'record_feedback' tool with:
+   - is_adequate: True for yes/approval, False for no/disapproval.
+   - comments: the user's own words, or a short note if they gave none.
+4. Confirm warmly that their vibe check was recorded in shared session state.
+
+Operating note: in the CLI demo, ask in plain text and wait for their next
+message. In the ADK Web UI you may use the 'request_input' tool to collect the
+answer interactively. Never record feedback before the human has actually answered.
 """,
     )

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Main runner for Lab 1: Multi-Agent System with Workflow, Session State, and HITL.
+"""Demo runner for Challenge 1: The Coolness Verification Bureau.
 
-This script demonstrates:
-1. Root Agent Routing incoming requests to specialized sub-agents.
-2. 3-Stage Workflow Pipeline: Research -> Validation -> Refinement.
-3. Shared Session State passing intermediate artifacts across turns.
-4. Human-in-the-Loop Review: Asking user if output is adequate and recording feedback.
+A four-turn, copy-pasteable demonstration of every requirement:
+1. Root-agent routing and explicit handoffs.
+2. The 3-stage workflow: Research -> Validation -> Refinement.
+3. Shared session state carrying data between agents and across turns.
+4. Bonus human-in-the-loop vibe check recorded into session state.
 """
 
 import argparse
@@ -31,9 +31,19 @@ try:
 except ImportError:
     from agents.root_agent import create_root_agent
 
-APP_NAME = "skills_validation_challenge1"
+APP_NAME = "coolness_verification_bureau"
 USER_ID = "joe_gallagher"
-SESSION_ID = "session_challenge1_demo"
+SESSION_ID = "session_coolness_demo"
+
+STATE_KEYS = [
+    "slang_word",
+    "search_history",
+    "research_notes",
+    "validation_report",
+    "refined_output",
+    "human_feedback",
+    "feedback_status",
+]
 
 
 def print_banner(title: str):
@@ -42,34 +52,59 @@ def print_banner(title: str):
     print("=" * 80)
 
 
-async def send_message_and_stream(runner: Runner, user_msg: str, user_id: str, session_id: str):
-    """Sends a message to the runner and prints events in real-time."""
+def print_state(session) -> None:
+    """Prints the current shared session state in a compact, readable way."""
+    state = session.state
+    print("\n📦 Shared Session State:")
+    print(f"   Keys: {list(state.keys())}")
+    for key in STATE_KEYS:
+        if key in state:
+            value = str(state[key])
+            preview = value[:180].replace("\n", " ⏎ ")
+            if len(value) > 180:
+                preview += " ..."
+            print(f"   • {key}: {preview}")
+    print()
+
+
+async def send_message_and_stream(
+    runner: Runner, user_msg: str, user_id: str, session_id: str
+):
+    """Sends a message to the runner and prints routing / tool events live."""
     print(f"\n👤 [User]: {user_msg}\n")
     content = types.Content(role="user", parts=[types.Part(text=user_msg)])
 
     last_author = None
-    async for event in runner.run_async(user_id=user_id, session_id=session_id, new_message=content):
-        # Print routing / delegation transitions
+    async for event in runner.run_async(
+        user_id=user_id, session_id=session_id, new_message=content
+    ):
         if event.author != last_author:
             last_author = event.author
             print(f"🤖 [Active Agent]: {event.author}")
 
         if event.actions and event.actions.transfer_to_agent:
-            print(f"   ↳ 🔀 [Handoff]: Transferring to '{event.actions.transfer_to_agent}' (Reason: {event.actions.transfer_reason or 'Intent match'})")
+            print(
+                f"   ↳ 🔀 [Handoff]: -> '{event.actions.transfer_to_agent}' "
+                f"(Reason: {event.actions.transfer_reason or 'intent match'})"
+            )
 
         if event.is_final_response():
             if event.content and event.content.parts:
                 for part in event.content.parts:
                     if hasattr(part, "text") and part.text:
-                        print(f"\n💬 [{event.author} Output]:\n{part.text.strip()}\n")
+                        print(f"\n💬 [{event.author}]:\n{part.text.strip()}\n")
                     elif hasattr(part, "function_call") and part.function_call:
-                        print(f"\n⚙️ [{event.author} Tool Call]: {part.function_call.name}({part.function_call.args})\n")
+                        print(
+                            f"\n⚙️ [{event.author} Tool Call]: "
+                            f"{part.function_call.name}({part.function_call.args})\n"
+                        )
 
 
 async def run_automated_showcase():
-    """Runs a complete end-to-end automated demonstration of all Lab 1 requirements."""
-    print_banner("LAB 1: MULTI-AGENT SYSTEM WITH WORKFLOW, SESSION STATE & HITL")
-    print("Initializing ADK Root Coordinator, Specialized Sub-Agents, and InMemorySessionService...")
+    """Runs an end-to-end demo of routing, workflow, state, and HITL feedback."""
+    print_banner("CHALLENGE 1: THE COOLNESS VERIFICATION BUREAU")
+    print("Booting the Chief Vibe Officer, three specialist agents, the 3-stage")
+    print("workflow, and an InMemorySessionService. No external APIs required.")
 
     root_agent = create_root_agent()
     session_service = InMemorySessionService()
@@ -79,7 +114,9 @@ async def run_automated_showcase():
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
-    print(f"✅ Session initialized: App='{APP_NAME}', User='{USER_ID}', Session='{SESSION_ID}'")
+    print(
+        f"✅ Session ready: App='{APP_NAME}', User='{USER_ID}', Session='{SESSION_ID}'"
+    )
 
     runner = Runner(
         agent=root_agent,
@@ -88,78 +125,65 @@ async def run_automated_showcase():
     )
 
     # -------------------------------------------------------------------------
-    # DEMO TURN 1: Conversational Routing to Greeting Agent
-    # -------------------------------------------------------------------------
-    print_banner("DEMO TURN 1: Conversational Routing (Root -> Greeting Agent)")
+    print_banner("DEMO TURN 1: ROUTING -> GREETING AGENT")
     await send_message_and_stream(
         runner,
-        user_msg="Hello! Can you introduce yourself and tell me what capabilities this system has?",
+        user_msg="Yo! What is this place and what can you do?",
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
 
     # -------------------------------------------------------------------------
-    # DEMO TURN 2: Deep Request Routed to 3-Stage Workflow Pipeline
-    # -------------------------------------------------------------------------
-    print_banner("DEMO TURN 2: Workflow Pipeline (Research -> Validation -> Refinement)")
+    print_banner(
+        "DEMO TURN 2: HANDOFF -> 3-STAGE WORKFLOW (RESEARCH -> VALIDATE -> REFINE)"
+    )
     await send_message_and_stream(
         runner,
-        user_msg="Please research the applications of quantum computing in healthcare and drug discovery.",
+        user_msg="Vibe check: is 'skibidi' cool?",
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
 
     # -------------------------------------------------------------------------
-    # DEMO TURN 3: Inspect Shared Session State
-    # -------------------------------------------------------------------------
-    print_banner("DEMO TURN 3: Verification of Shared Session State")
+    print_banner("DEMO TURN 3: SHARED SESSION STATE")
     current_session = await session_service.get_session(
         app_name=APP_NAME,
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
-    state = current_session.state
-    print("Stored Keys in Session State:", list(state.keys()))
-    for key in ["research_notes", "validation_report", "refined_output", "search_history"]:
-        if key in state:
-            val = str(state[key])
-            preview = val[:200] + "..." if len(val) > 200 else val
-            print(f"\n🔑 Key: '{key}' ({len(val)} chars)\n   Preview: {preview}")
+    print_state(current_session)
 
     # -------------------------------------------------------------------------
-    # DEMO TURN 4: Bonus - Human-in-the-Loop Review
-    # -------------------------------------------------------------------------
-    print_banner("DEMO TURN 4: Bonus - Human-in-the-Loop Adequacy Review")
+    print_banner("DEMO TURN 4: BONUS - HUMAN VIBE CHECK (HITL)")
     await send_message_and_stream(
         runner,
         user_msg=(
-            "Yes, the quantum computing healthcare briefing is adequate and covers all my requirements. "
-            "Please record my positive evaluation!"
+            "Yeah, that verdict is adequate. 10/10 would consult the Bureau again. "
+            "Please record my feedback!"
         ),
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
 
-    # Re-verify session state after feedback
     updated_session = await session_service.get_session(
         app_name=APP_NAME,
         user_id=USER_ID,
         session_id=SESSION_ID,
     )
-    print_banner("FINAL VERIFICATION: Session State with Human Feedback")
-    print("Session State Keys:", list(updated_session.state.keys()))
-    if "human_feedback" in updated_session.state:
-        print("Recorded Human Feedback:", updated_session.state["human_feedback"])
-    if "feedback_status" in updated_session.state:
-        print("Feedback Status:", updated_session.state["feedback_status"])
+    print_banner("FINAL VERIFICATION: STATE AFTER HUMAN FEEDBACK")
+    print_state(updated_session)
 
-    print_banner("LAB 1 DEMONSTRATION COMPLETED SUCCESSFULLY")
+    print_banner("DEMO COMPLETE - ALL REQUIREMENTS DEMONSTRATED")
+    print("Try the interactive mode to judge your own words:")
+    print("  python3 challenge_1_workflows/main.py --interactive")
 
 
 async def run_interactive_mode():
-    """Runs an interactive conversational CLI session."""
-    print_banner("LAB 1: INTERACTIVE MODE")
-    print("Type your message and press Enter. Type 'exit' or 'quit' to end.\n")
+    """Runs an interactive CLI session against the same shared session state."""
+    print_banner("COOLNESS VERIFICATION BUREAU - INTERACTIVE MODE")
+    print("Submit a word like: Is 'rizz' cool?")
+    print("Then tell the referee if the verdict was adequate.")
+    print("Type 'exit' or 'quit' to end.\n")
 
     root_agent = create_root_agent()
     session_service = InMemorySessionService()
@@ -182,7 +206,7 @@ async def run_interactive_mode():
             if not user_input:
                 continue
             if user_input.lower() in ["exit", "quit", "q"]:
-                print("Exiting interactive session.")
+                print("Exiting. Stay cool.")
                 break
 
             await send_message_and_stream(
@@ -192,25 +216,27 @@ async def run_interactive_mode():
                 session_id=SESSION_ID,
             )
 
-            # Check state
-            curr_session = await session_service.get_session(
+            current = await session_service.get_session(
                 app_name=APP_NAME,
                 user_id=USER_ID,
                 session_id=SESSION_ID,
             )
-            print(f"📊 [Current Session State Keys]: {list(curr_session.state.keys())}\n")
+            print(f"📊 [State Keys]: {list(current.state.keys())}\n")
 
         except (KeyboardInterrupt, EOFError):
-            print("\nSession interrupted. Goodbye!")
+            print("\nSession interrupted. Stay cool!")
             break
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Lab 1: ADK Multi-Agent System Runner")
+    parser = argparse.ArgumentParser(
+        description="Challenge 1: Coolness Verification Bureau ADK runner"
+    )
     parser.add_argument(
-        "-i", "--interactive",
+        "-i",
+        "--interactive",
         action="store_true",
-        help="Run in interactive CLI mode instead of automated showcase",
+        help="Run interactive CLI mode instead of the automated showcase",
     )
     args = parser.parse_args()
 

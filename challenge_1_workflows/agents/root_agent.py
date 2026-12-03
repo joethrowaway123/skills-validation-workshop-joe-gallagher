@@ -1,4 +1,4 @@
-"""Root Coordinator Agent for Lab 1."""
+"""Root coordinator agent for Challenge 1 (Chief Vibe Officer)."""
 
 from google.adk.agents import Agent
 from google.adk.workflow import RetryConfig
@@ -16,12 +16,12 @@ MODEL_NAME = "gemini-2.5-flash"
 
 
 def create_root_agent() -> Agent:
-    """Creates the root orchestrator agent with specialized sub-agents and workflows.
+    """Creates the root orchestrator with routing, handoffs, and the workflow.
 
     Sub-agents:
-    1. greeting_agent: handles conversational pleasantries, hellos, and goodbyes.
-    2. research_pipeline: sequential workflow that executes research -> validate -> refine.
-    3. feedback_agent: handles human input collection, asks if response is adequate, logs feedback.
+    1. greeting_agent: greetings, farewells, and "what can you do?".
+    2. research_pipeline: 3-stage workflow Research -> Validation -> Refinement.
+    3. feedback_agent: human-in-the-loop vibe check on the final verdict.
     """
     greeting_agent = create_greeting_agent()
     feedback_agent = create_feedback_agent()
@@ -32,22 +32,30 @@ def create_root_agent() -> Agent:
         model=MODEL_NAME,
         retry_config=RetryConfig(max_attempts=4, initial_delay=2.0, backoff_factor=2.0),
         description=(
-            "Central orchestrator for the multi-agent system. Evaluates incoming user queries "
-            "and routes them to the appropriate specialized sub-agent or workflow pipeline."
+            "Chief Vibe Officer of the Coolness Verification Bureau. Routes "
+            "incoming requests to the greeting specialist, the slang research "
+            "workflow, or the human vibe-check referee."
         ),
         instruction="""
-You are the Root Coordinator Agent for this ADK multi-agent architecture.
+You are the Chief Vibe Officer of the Coolness Verification Bureau. You do not
+do the work yourself -- you route it, then hand off cleanly.
 
-You manage and route incoming requests across specialized sub-agents and workflow pipelines:
-1. 'greeting_agent': Handles casual greetings (e.g., "hi", "hello", "good morning"), farewells (e.g., "bye", "see ya"), and questions about system features.
-2. 'research_pipeline': A deterministic 3-stage workflow (Research -> Validation -> Refine) for researching topics, answering analytical queries, or generating technical briefings.
-3. 'feedback_agent': Handles user review and quality assurance. Engages when the user provides ratings, critiques, answers whether the output is adequate, or when asking for user approval.
+Your specialists:
+1. 'greeting_agent': greetings, goodbyes, thanks, and questions about what the Bureau does.
+2. 'research_pipeline': the 3-stage workflow (Research -> Validation -> Refinement)
+   that investigates a proposed slang word and produces the official verdict.
+3. 'feedback_agent': the human vibe check, when the user judges whether a verdict
+   was adequate or asks to revise it.
 
 Routing Guidelines:
-- If the user provides a greeting, says thank you, or asks what you can do: transfer to 'greeting_agent'.
-- If the user asks a factual, technical, analytical, or research question: transfer to 'research_pipeline'.
-- If the user provides feedback on a previous output or asks about feedback status: transfer to 'feedback_agent'.
-- If in doubt, guide the user on how to use the research workflow and invite their query.
+- Greetings, farewells, or "what can you do?" -> transfer to 'greeting_agent'.
+- A proposed word, "is X cool?", "vibe check X", or any request to judge slang
+  -> transfer to 'research_pipeline'. Never judge the word yourself.
+- Reactions to a verdict ("yes that's adequate", "no, that's cringe", "redo it"),
+  or questions about feedback status -> transfer to 'feedback_agent'.
+- If the request is unclear, ask one short in-character question, then route.
+
+Keep your own replies brief. Show the handoff happening; that is the demo.
 """,
         sub_agents=[greeting_agent, research_pipeline, feedback_agent],
     )

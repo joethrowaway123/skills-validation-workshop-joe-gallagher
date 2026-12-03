@@ -1,4 +1,4 @@
-"""Agents package for Lab 1."""
+"""Agents package for the Coolness Verification Bureau (Challenge 1)."""
 
 try:
     from .greeting_agent import create_greeting_agent

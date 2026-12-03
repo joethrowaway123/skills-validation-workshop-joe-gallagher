@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["README.md"],
+  "mcp": {
+    "servers": {
+      "adk-docs": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "--from",
+          "mcpdoc",
+          "--with",
+          "mcp<2",
+          "mcpdoc",
+          "--urls",
+          "AgentDevelopmentKit:https://adk.dev/llms.txt",
+          "--transport",
+          "stdio"
+        ]
+      }
+    }
+  }
+}

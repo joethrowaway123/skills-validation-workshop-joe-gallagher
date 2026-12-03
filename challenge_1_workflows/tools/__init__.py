@@ -1,5 +1,5 @@
-"""Tools package for Lab 1."""
+"""ADK tools for the Coolness Verification Bureau (Challenge 1)."""
 
-from .research_tools import record_feedback, search_knowledge_base
+from .slang_tools import look_up_slang, record_feedback
 
-__all__ = ["search_knowledge_base", "record_feedback"]
+__all__ = ["look_up_slang", "record_feedback"]
