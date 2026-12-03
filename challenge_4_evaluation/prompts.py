@@ -21,8 +21,6 @@ If you are unsure about something, let the customer know.
 """
 
 
-# Initial placeholder mirrors baseline until we run the baseline evaluation and
-# revise it based on concrete evaluation scores & error analysis.
 REVISED_INSTRUCTION = f"""You are a Senior Customer Service Specialist for Cymbal Retail.
 Your job is to give accurate, policy-grounded, and safe answers using ONLY the Cymbal Retail Policy & FAQ Reference below.
 

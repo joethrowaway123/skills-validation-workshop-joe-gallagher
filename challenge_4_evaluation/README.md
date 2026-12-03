@@ -18,7 +18,7 @@ evaluates it using the **ADK Agent Evaluation API** (`EvalSet`, `EvalConfig`,
 | Customer Service agent with baseline instructions + FAQs/policies | [`agents/customer_service_agent.py`](./agents/customer_service_agent.py), [`policies.py`](./policies.py), [`prompts.py`](./prompts.py) |
 | Gemini-generated ADK evaluation dataset | [`generate_eval_dataset.py`](./generate_eval_dataset.py) -> [`evals/cymbal_customer_service.evalset.json`](./evals/cymbal_customer_service.evalset.json) |
 | ADK Evaluation Config + custom metrics | [`evals/test_config.json`](./evals/test_config.json), [`evals/custom_metrics.py`](./evals/custom_metrics.py) |
-| Baseline & Revised evaluation reports | [`reports/baseline_eval_report.md`](./reports/baseline_eval_report.md), [`reports/evaluation_comparison_report.md`](./reports/evaluation_comparison_report.md) |
+| Baseline & Revised evaluation reports | [`run_evaluation_comparison.py`](./run_evaluation_comparison.py) generates `reports/baseline_eval_report.md` and `reports/evaluation_comparison_report.md` |
 | Unit & integration tests | [`test_challenge4.py`](./test_challenge4.py) |
 | ADK Web & CLI discovery | [`agent.py`](./agent.py), [`__init__.py`](./__init__.py) |
 
@@ -50,8 +50,10 @@ python3 challenge_4_evaluation/test_challenge4.py --live
 # 3. Regenerate the 10-case EvalSet using Gemini
 python3 challenge_4_evaluation/generate_eval_dataset.py
 
-# 4. Run full Baseline vs. Revised evaluation & regenerate easy-to-read reports
+# 4. Run full Baseline vs. Revised evaluation & generate reports under challenge_4_evaluation/reports/
 python3 challenge_4_evaluation/run_evaluation_comparison.py
+# Or rebuild reports from existing .adk/eval_history/*.evalset_result.json files:
+python3 challenge_4_evaluation/run_evaluation_comparison.py --from-history
 
 # 5. Run ADK CLI evaluation directly
 CYMBAL_AGENT_PROMPT_VERSION=revised adk eval \
@@ -60,7 +62,11 @@ CYMBAL_AGENT_PROMPT_VERSION=revised adk eval \
   --config_file_path=challenge_4_evaluation/evals/test_config.json \
   --print_detailed_results
 
-# 6. Interactive CLI demo
+# 6. CLI showcase, interactive chat, or prompt diff
 python3 challenge_4_evaluation/main.py
 python3 challenge_4_evaluation/main.py --interactive
+python3 challenge_4_evaluation/main.py --show-prompts
+
+# 7. ADK Web UI (select "challenge_4_evaluation" in the dropdown)
+./run_web.sh
 ```

@@ -194,7 +194,7 @@ async def run_automated_showcase() -> None:
 
 async def run_interactive_mode() -> None:
     print_banner("CHALLENGE 3: INTERACTIVE MCP PLAYGROUND")
-    print("Ask for math/conversions (custom MCP) or maps/locations (Google MCP).")
+    print("Ask for math/conversions (custom MCP) or Google developer docs/APIs (Google MCP).")
     print("Type 'exit', 'quit', or 'q' to end the session.\n")
 
     root = create_root_agent()

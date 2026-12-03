@@ -18,8 +18,8 @@ The goal of this workshop is to design, implement, test, and demonstrate 5 disti
 | **Challenge 1** (`challenge_1_workflows`) | **The Coolness Verification Bureau** — a funny multi-agent system that decides if a user's "new cool kid" slang word is cool.<br/>Root agent routing/handoffs, 3-stage sequential workflow (Research $\rightarrow$ Validate $\rightarrow$ Refine), data passing via session state, and human-in-the-loop vibe check. | **Completed & Verified** |
 | **Challenge 2** (`challenge_2_rag`) | **Enterprise RAG Agent with Document Storage & Grounded Retrieval**<br/>Grounded knowledge base search, multi-document policy synthesis, Cloud Storage bucket integration, and strict citations. | **Completed & Verified** |
 | **Challenge 3** (`challenge_3_mcp`) | **Custom MCP server + Google-provided MCP server** — Python functions exposed as MCP tools, a Google documentation MCP sub-agent, and a root router. | **Completed & Verified** |
-| **Lab 4** | *Upcoming Lab 4* | Scaffolded |
-| **Lab 5** | *Upcoming Lab 5* | Scaffolded |
+| **Challenge 4** (`challenge_4_evaluation`) | **Systematic ADK Agent Evaluation** — Cymbal Retail Customer Service Agent evaluated with `EvalSet`, `EvalConfig`, built-in LLM/rubric judges, custom ADK metrics, and baseline vs. revised prompt comparison. | **Completed & Verified** |
+| **Challenge 5** | *Upcoming Challenge 5* | Not yet added |
 
 ---
 
@@ -43,6 +43,7 @@ export GOOGLE_CLOUD_LOCATION=us-central1
 
 ```text
 skills-validation-workshop-joe-gallagher/
+├── AGENTS.md                 # Repository & ADK development guidance
 ├── README.md                 # This root orientation and guidelines guide
 ├── run_web.sh                # 1-click launcher for ADK Web GUI server (Cloud Shell ready)
 ├── challenge_1_workflows/    # Challenge 1: The Coolness Verification Bureau (slang verdicts)
@@ -95,9 +96,22 @@ skills-validation-workshop-joe-gallagher/
 │   │   └── google_knowledge_agent.py # Sub-agent using Google's existing MCP server
 │   └── mcp_server/           # Custom MCP server
 │       └── server.py         # 8 Python functions exposed as MCP tools over stdio
-├── lab3/                     # Lab 3: Upcoming
-├── lab4/                     # Lab 4: Upcoming
-└── lab5/                     # Lab 5: Upcoming
+└── challenge_4_evaluation/   # Challenge 4: Systematic ADK Agent Evaluation (Cymbal Retail)
+    ├── README.md             # Detailed Challenge 4 evaluation & usage guide
+    ├── agent.py              # ADK discovery entrypoint (root_agent / agent)
+    ├── __init__.py           # Package exports
+    ├── policies.py           # Cymbal Retail policy & FAQ reference
+    ├── prompts.py            # Baseline vs. revised system instructions
+    ├── generate_eval_dataset.py # Gemini-generated 10-case ADK EvalSet builder
+    ├── run_evaluation_comparison.py # Baseline vs. revised evaluation & report generator
+    ├── main.py               # Baseline vs. revised showcase & interactive CLI
+    ├── test_challenge4.py    # Unit + offline integration tests (optional --live)
+    ├── agents/
+    │   └── customer_service_agent.py # Cymbal Retail customer service agent
+    └── evals/
+        ├── cymbal_customer_service.evalset.json # 10-case ADK EvalSet
+        ├── test_config.json  # ADK EvalConfig criteria & custom metrics
+        └── custom_metrics.py # policy_grounded_factuality & safety_harmlessness
 ```
 
 ---
@@ -254,13 +268,41 @@ For full architecture and usage details, see [`challenge_3_mcp/README.md`](./cha
 
 ---
 
-## 8. Labs 4 and 5 (Upcoming)
+## 8. Challenge 4 Details & How to Run
 
-As new workshop labs are built, each will reside in its own folder (`lab4/`, `lab5/`) and follow the exact same ADK conventions:
-- **`agent.py`**: Exports `root_agent` and `agent` for automatic discovery by `adk web`.
-- **`main.py`**: Provides automated CLI showcase and `--interactive` mode.
-- **`test_labX.py`**: Comprehensive automated test script.
-- **`README.md`**: Complete architectural and operational documentation.
+### Goal & Requirements
+- Implement a **Cymbal Retail Customer Service Agent** with `google-adk` grounded in official company policies and FAQs (`policies.py`, `prompts.py`).
+- Generate a 10-case ADK `EvalSet` (`evals/cymbal_customer_service.evalset.json`) using Gemini (`generate_eval_dataset.py`).
+- Evaluate the agent using ADK's `EvalConfig`, built-in LLM/rubric evaluators (`final_response_match_v2`, `rubric_based_final_response_quality_v1`), and custom ADK metrics (`policy_grounded_factuality`, `safety_harmlessness`).
+- Compare **baseline** vs. **revised** system instructions with `run_evaluation_comparison.py` and `adk eval`.
+
+### Execution Options for Challenge 4
+
+```bash
+cd ~/skills-validation-workshop-joe-gallagher
+
+# Offline unit & mocked-runner integration tests (no LLM calls)
+python3 challenge_4_evaluation/test_challenge4.py
+
+# Baseline vs. revised CLI demo or interactive chat
+python3 challenge_4_evaluation/main.py
+python3 challenge_4_evaluation/main.py --interactive
+
+# Full baseline vs. revised ADK evaluation & report generation
+python3 challenge_4_evaluation/run_evaluation_comparison.py
+
+# Direct ADK CLI evaluation
+CYMBAL_AGENT_PROMPT_VERSION=revised adk eval \
+  challenge_4_evaluation \
+  challenge_4_evaluation/evals/cymbal_customer_service.evalset.json \
+  --config_file_path=challenge_4_evaluation/evals/test_config.json \
+  --print_detailed_results
+```
+
+In the ADK Web dropdown select **`challenge_4_evaluation`**.
+For full metric and usage details, see [`challenge_4_evaluation/README.md`](./challenge_4_evaluation/README.md).
+
+*(Challenge 5 has not been added yet; when implemented it will follow the same Python-identifier folder convention with `agent.py`, `main.py`, `test_challenge5.py`, and `README.md`.)*
 
 ---
 
@@ -268,11 +310,10 @@ As new workshop labs are built, each will reside in its own folder (`lab4/`, `la
 
 > [!TIP]
 > **Instructions for Future Agent Invocations / Context Clears:**
-> When a user session resumes or context is refreshed, read this file first. Remember:
-> 1. **Framework:** Everything must be built with `google.adk` (`LlmAgent`, `SequentialAgent`, `ParallelAgent`, `LoopAgent`, `ToolContext`, `Runner`, `InMemorySessionService`, etc.).
-> 2. **Model:** Use `gemini-2.5-flash` with Vertex AI configuration (`GOOGLE_GENAI_USE_VERTEXAI=True`, project `qwiklabs-gcp-01-ee1df2eabe3f`, location `us-central1`).
-> 3. **Rate Limits:** Include `RetryConfig(max_attempts=4, initial_delay=2.0, backoff_factor=2.0)` from `google.adk.workflow` on all LLM sub-agents to handle sequential multi-agent rate spikes gracefully.
-> 4. **Discovery:** Always maintain an `agent.py` in each lab folder assigning `root_agent = create_root_agent()` and `agent = root_agent`.
+> When a user session resumes or context is refreshed, read this file and `AGENTS.md` first. Remember:
+> 1. **Framework:** Everything must be built with `google.adk` (`Agent`/`LlmAgent`, `SequentialAgent`, `ParallelAgent`, `LoopAgent`, `ToolContext`, `Runner`, `InMemorySessionService`, `McpToolset`, `EvalSet`, etc.).
+> 2. **Model:** Use `gemini-2.5-flash` with Vertex AI configuration (`GOOGLE_GENAI_USE_VERTEXAI=True`, project `qwiklabs-gcp-01-ee1df2eabe3f`, location `us-central1`). (`challenge_4_evaluation` uses `gemini-2.5-flash-lite` for evaluation judges.)
+> 3. **Rate Limits:** Include `RetryConfig(max_attempts=4, initial_delay=2.0, backoff_factor=2.0)` from `google.adk.workflow` on all LLM agents to handle sequential multi-agent rate spikes gracefully.
+> 4. **Discovery:** Always maintain an `agent.py` in each challenge folder assigning `root_agent` and `agent = root_agent`. Folder names must be valid Python identifiers (underscores, no hyphens).
 > 5. **Web GUI:** Run with `./run_web.sh` or `adk web --port 8000 --allow_origins "*" .`
-> 6. **Challenge 1 theme:** The Coolness Verification Bureau — demo with `python3 challenge_1_workflows/main.py` (4 themed turns: routing, workflow, state inspection, HITL).
-> 7. **Challenge 3:** Custom MCP server (`challenge_3_mcp/mcp_server/server.py`) + Google's Developer Knowledge MCP server; demo with `python3 challenge_3_mcp/main.py`. `McpToolset` needs `pip install "google-adk[mcp]"`.
+> 6. **Implemented Challenges:** `challenge_1_workflows` (Coolness Verification Bureau), `challenge_2_rag` (Vertex AI RAG Engine + Google Search), `challenge_3_mcp` (Custom stdio MCP + Google Developer Knowledge HTTP MCP), and `challenge_4_evaluation` (Cymbal Retail evaluation & prompt comparison).
