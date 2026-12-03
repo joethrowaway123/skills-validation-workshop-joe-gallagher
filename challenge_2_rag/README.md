@@ -92,6 +92,8 @@ challenge-2-rag/
 
 | Requirement | Implementation Component | Details |
 | :--- | :--- | :--- |
+| **Google Cloud RAG Data Store** | `tools/rag_engine_store.py`, `tools/rag_tools.py` | Implements RAG Data Store creation & querying using Google Cloud tools (Vertex AI RAG Engine / `ragCorpora`, Vertex AI Search & AI Applications, and BigQuery ML Vector Search). |
+| **Google Search Agent** | `agents/basic_search_agent.py`, `agent.py` | Implements `basic_search_agent` using `google.adk.tools.google_search` to answer questions over the live web. |
 | **ADK RAG Agent** | `agents/rag_agent.py`, `agent.py` | Built strictly using `google.adk.agents.Agent` powered by Gemini on Vertex AI. |
 | **Document Storage & Bucket Plan** | `docs/*.md`, `tools/gcs_utils.py`, `tools/rag_tools.py` | Supports local document staging and direct GCS bucket reads (`gs://<bucket>/docs/`) with sync utilities. |
 | **Grounded Retrieval & Citations** | `tools/rag_tools.py`, `agents/rag_agent.py` | Extracts exact section excerpts and enforces citations (`[DOC-ID]`, Title, Section). |

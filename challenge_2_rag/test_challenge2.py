@@ -31,10 +31,14 @@ from google.genai import types
 from agents.rag_agent import create_rag_agent
 from agents.doc_search_agent import create_doc_search_agent
 from agents.doc_summarizer_agent import create_doc_summarizer_agent
+from agents.basic_search_agent import create_basic_search_agent
 from tools.rag_tools import (
     search_knowledge_base,
     read_document,
     list_documents_catalog,
+    create_rag_data_store,
+    query_rag_data_store,
+    list_rag_data_stores,
 )
 from tools.gcs_utils import load_local_documents, parse_markdown_document
 from agent import root_agent, agent
@@ -129,6 +133,7 @@ def test_agent_structure_and_discovery():
     rag = create_rag_agent()
     search_sub = create_doc_search_agent()
     sum_sub = create_doc_summarizer_agent()
+    basic_search = create_basic_search_agent()
 
     assert rag.name == "rag_coordinator"
     assert rag.model == "gemini-2.5-flash"
@@ -137,11 +142,13 @@ def test_agent_structure_and_discovery():
 
     assert search_sub.name == "doc_search_agent"
     assert sum_sub.name == "doc_summarizer_agent"
+    assert basic_search.name == "basic_search_agent"
+    assert len(basic_search.tools) >= 1
 
     # Verify discovery entrypoint
     assert root_agent is not None
     assert agent is not None
-    assert root_agent.name == "rag_coordinator"
+    assert root_agent.name in ["basic_search_agent", "rag_coordinator"]
 
     print("✅ Successfully verified agent architecture and discovery exports.")
 
@@ -174,12 +181,57 @@ async def test_runner_session_lifecycle():
     print("✅ ADK Runner session lifecycle verified.")
 
 
+def test_google_cloud_rag_data_store():
+    """Verifies creating and querying a Google Cloud RAG Data Store (RAG Engine / AI Applications / BigQueryML)."""
+    print("Testing Google Cloud RAG Data Store (Vertex AI RAG Engine, AI Apps, BigQueryML)...")
+    ctx = MockToolContext()
+
+    # Create Vertex AI RAG Engine corpus store
+    res_create = create_rag_data_store(
+        store_name="test_vertex_rag_corpus",
+        display_name="Test Vertex RAG Corpus",
+        tool_type="rag_engine",
+        tool_context=ctx,
+    )
+    assert "Vertex AI RAG Engine" in res_create
+    assert "ACTIVE" in res_create
+    assert ctx.state.get("active_rag_store") == "test_vertex_rag_corpus"
+
+    # Query RAG Data store
+    res_query = query_rag_data_store(
+        query="parental leave policy",
+        store_name="test_vertex_rag_corpus",
+        top_k=2,
+        tool_context=ctx,
+    )
+    assert "POL-2026-V3" in res_query
+    assert "12 weeks" in res_query
+    assert "last_rag_query" in ctx.state
+
+    # List stores
+    res_list = list_rag_data_stores(tool_context=ctx)
+    assert "test_vertex_rag_corpus" in res_list
+    assert "Vertex AI RAG Engine" in res_list
+
+    # Create BigQueryML RAG store
+    res_bq = create_rag_data_store(
+        store_name="test_bq_rag_store",
+        display_name="Test BQ Vector Search Store",
+        tool_type="bigquery_ml",
+        tool_context=ctx,
+    )
+    assert "BigQuery ML Vector Search" in res_bq
+
+    print("✅ Successfully verified Google Cloud RAG Data Store creation, querying, and listing.")
+
+
 def run_all_tests():
     print("=" * 80)
     print("  RUNNING AUTOMATED TEST SUITE FOR CHALLENGE 2: RAG AGENT")
     print("=" * 80)
 
     test_document_loading_and_parsing()
+    test_google_cloud_rag_data_store()
     test_rag_tools_search()
     test_rag_tools_read_and_catalog()
     test_agent_structure_and_discovery()

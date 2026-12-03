@@ -15,8 +15,8 @@ The goal of this workshop is to design, implement, test, and demonstrate 5 disti
 
 | Lab / Challenge | Title & Primary Goal | Status |
 | :--- | :--- | :--- |
-| **Challenge 1** (`challenge-1-workflows`) | **Multi-Agent System with Workflow, Session State, and HITL**<br/>Root agent routing, 3-stage sequential workflow (Research $\rightarrow$ Validate $\rightarrow$ Refine), data passing via session state, and human feedback. | **Completed & Verified** |
-| **Challenge 2** (`challenge-2-rag`) | **Enterprise RAG Agent with Document Storage & Grounded Retrieval**<br/>Grounded knowledge base search, multi-document policy synthesis, Cloud Storage bucket integration, and strict citations. | **Completed & Verified** |
+| **Challenge 1** (`challenge_1_workflows`) | **Multi-Agent System with Workflow, Session State, and HITL**<br/>Root agent routing, 3-stage sequential workflow (Research $\rightarrow$ Validate $\rightarrow$ Refine), data passing via session state, and human feedback. | **Completed & Verified** |
+| **Challenge 2** (`challenge_2_rag`) | **Enterprise RAG Agent with Document Storage & Grounded Retrieval**<br/>Grounded knowledge base search, multi-document policy synthesis, Cloud Storage bucket integration, and strict citations. | **Completed & Verified** |
 | **Lab 3** | *Upcoming Lab 3* | Scaffolded |
 | **Lab 4** | *Upcoming Lab 4* | Scaffolded |
 | **Lab 5** | *Upcoming Lab 5* | Scaffolded |
@@ -45,7 +45,7 @@ export GOOGLE_CLOUD_LOCATION=us-central1
 skills-validation-workshop-joe-gallagher/
 ├── README.md                 # This root orientation and guidelines guide
 ├── run_web.sh                # 1-click launcher for ADK Web GUI server (Cloud Shell ready)
-├── challenge-1-workflows/    # Challenge 1: Multi-Agent System with Workflow, Session State & HITL
+├── challenge_1_workflows/    # Challenge 1: Multi-Agent System with Workflow, Session State & HITL
 │   ├── README.md             # Detailed Challenge 1 architectural & usage guide
 │   ├── agent.py              # ADK discovery entrypoint (exposes root_agent)
 │   ├── __init__.py           # Package exports
@@ -61,7 +61,7 @@ skills-validation-workshop-joe-gallagher/
 │   │   └── feedback_agent.py # Solicits human adequacy rating & logs review
 │   └── tools/
 │       └── research_tools.py # Tools using ADK ToolContext (search_knowledge_base, record_feedback)
-├── challenge-2-rag/          # Challenge 2: Enterprise RAG Agent with Document Storage & Grounding
+├── challenge_2_rag/          # Challenge 2: Enterprise RAG Agent with Document Storage & Grounding
 │   ├── README.md             # Detailed Challenge 2 architectural & usage guide
 │   ├── agent.py              # ADK discovery entrypoint (exposes root_agent)
 │   ├── __init__.py           # Package exports
@@ -132,24 +132,24 @@ adk web --port 8000 --allow_origins "*" .
 Runs an end-to-end demonstration showing query routing, 3-stage pipeline execution, live session state inspection, and feedback logging:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-1-workflows/main.py
+python3 challenge_1_workflows/main.py
 ```
 
 #### 2. Interactive Terminal Chat
 Chat directly with the multi-agent system in an interactive loop:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-1-workflows/main.py --interactive
+python3 challenge_1_workflows/main.py --interactive
 ```
 
 #### 3. Run Automated Tests
 Execute the comprehensive test suite verifying agent initialization, tools, sequential workflow execution, and state persistence:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-1-workflows/test_challenge1.py
+python3 challenge_1_workflows/test_challenge1.py
 ```
 
-For full architectural diagrams and internal flow details, see [`challenge-1-workflows/README.md`](./challenge-1-workflows/README.md).
+For full architectural diagrams and internal flow details, see [`challenge_1_workflows/README.md`](./challenge_1_workflows/README.md).
 
 ---
 
@@ -168,31 +168,31 @@ For full architectural diagrams and internal flow details, see [`challenge-1-wor
 Runs an end-to-end demonstration showing document indexing, multi-turn grounded RAG queries, and live session state inspection:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/main.py
+python3 challenge_2_rag/main.py
 ```
 
 #### 2. Interactive Terminal Chat
 Chat directly with the RAG agent in an interactive loop:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/main.py --interactive
+python3 challenge_2_rag/main.py --interactive
 ```
 
 #### 3. Run Automated Tests
 Execute the comprehensive test suite verifying document parsing, tool relevance, state tracking, and discovery exports:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/test_challenge2.py
+python3 challenge_2_rag/test_challenge2.py
 ```
 
 #### 4. GCS Bucket Sync (Optional)
 Upload synthetic documentation files directly to your Cloud Storage bucket:
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-2-rag/main.py --sync-gcs <YOUR_BUCKET_NAME>
+python3 challenge_2_rag/main.py --sync-gcs <YOUR_BUCKET_NAME>
 ```
 
-For full architectural diagrams and internal flow details, see [`challenge-2-rag/README.md`](./challenge-2-rag/README.md).
+For full architectural diagrams and internal flow details, see [`challenge_2_rag/README.md`](./challenge_2_rag/README.md).
 
 ---
 

@@ -6,8 +6,10 @@ from google.adk.tools import ToolContext
 
 try:
     from .gcs_utils import load_local_documents, fetch_from_gcs_bucket
+    from .rag_engine_store import create_rag_data_store, query_rag_data_store, list_rag_data_stores
 except (ImportError, ValueError):
     from tools.gcs_utils import load_local_documents, fetch_from_gcs_bucket
+    from tools.rag_engine_store import create_rag_data_store, query_rag_data_store, list_rag_data_stores
 
 
 def search_knowledge_base(

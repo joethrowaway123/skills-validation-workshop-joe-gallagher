@@ -92,7 +92,7 @@ Runs an end-to-end automated demonstration of routing, 3-stage workflow executio
 
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-1-workflows/main.py
+python3 challenge_1_workflows/main.py
 ```
 
 ### 2. Interactive CLI Mode
@@ -100,7 +100,7 @@ Interact with the multi-agent system directly via terminal:
 
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-1-workflows/main.py --interactive
+python3 challenge_1_workflows/main.py --interactive
 ```
 
 ### 3. Run Automated Tests
@@ -108,7 +108,7 @@ Run the automated test suite verifying structure, tools, sequential workflow exe
 
 ```bash
 cd ~/skills-validation-workshop-joe-gallagher
-python3 challenge-1-workflows/test_challenge1.py
+python3 challenge_1_workflows/test_challenge1.py
 ```
 
 ---
