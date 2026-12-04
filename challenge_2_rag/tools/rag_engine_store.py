@@ -27,11 +27,11 @@ except (ImportError, ValueError):
 
 logger = logging.getLogger(__name__)
 
-PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT", "local-project")
 LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
 DEFAULT_CORPUS_DISPLAY_NAME = "novacorp-enterprise-knowledge"
 DEFAULT_CORPUS_RESOURCE = (
-    "projects/qwiklabs-gcp-01-ee1df2eabe3f/locations/us-central1/ragCorpora/3394750946851422208"
+    f"projects/{PROJECT_ID}/locations/{LOCATION}/ragCorpora/novacorp-local-fallback"
 )
 
 # Cache resolved corpus resource names by display_name to avoid repeated list_corpora calls
@@ -344,10 +344,18 @@ def list_rag_data_stores(
         corpora = client.rag.list_corpora().rag_corpora or []
 
         if not corpora:
-            return (
-                f"No Vertex AI RAG corpora found in project `{project}` (`{location}`). "
-                f"Call `create_rag_data_store` to provision one."
-            )
+            stores = _init_local_fallback_store()
+            output = [
+                f"### RAG Data Stores (Local Fallback — no remote corpora in `{project}`/`{location}` yet):\n"
+            ]
+            for s in stores.values():
+                output.append(
+                    f"- **Store Name:** `{s['name']}`\n"
+                    f"  - **Display Name:** {s['display_name']}\n"
+                    f"  - **Status:** `{s['status']}`\n"
+                    f"  - **Documents:** {s['document_count']}\n"
+                )
+            return "\n".join(output)
 
         output = [
             f"### Google Cloud Vertex AI RAG Engine Corpora in `{project}` (`{location}`):\n"

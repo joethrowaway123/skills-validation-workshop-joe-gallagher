@@ -1,11 +1,8 @@
-"""Discovery entry point for ADK Web (Playground) and `adk eval`.
+"""ADK entry point for Challenge 4: Cymbal Retail Customer Service & Evaluation."""
 
-``adk web`` and ``adk eval`` look for a module-level ``root_agent`` or ``agent``.
-"""
-
-try:
+if __package__:
     from .agents.customer_service_agent import create_customer_service_agent
-except (ImportError, ValueError):
+else:
     from agents.customer_service_agent import create_customer_service_agent
 
 root_agent = create_customer_service_agent()

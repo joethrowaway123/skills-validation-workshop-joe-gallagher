@@ -5,10 +5,10 @@ from __future__ import annotations
 from google.adk.agents import Agent
 from google.adk.workflow import RetryConfig
 
-try:
+if __package__:
     from .custom_mcp_agent import create_custom_mcp_agent
     from .google_knowledge_agent import create_google_knowledge_agent
-except (ImportError, ValueError):
+else:
     from agents.custom_mcp_agent import create_custom_mcp_agent
     from agents.google_knowledge_agent import create_google_knowledge_agent
 

@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Deploy Challenge 5 (the standalone workout coach) to Google Cloud Run using ADK.
-#
-# WARNING: This is a real cloud deployment through Cloud Build/Docker. To start
-# the agent locally with the normal ADK Web UI, use ./run_app.sh instead.
+# Optional: deploy the standalone workout coach to Google Cloud Run via ADK.
+# Uses Cloud Build/Docker. For local testing with the ADK UI, use ./run_app.sh.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT="${GOOGLE_CLOUD_PROJECT:-qwiklabs-gcp-01-ee1df2eabe3f}"
+PROJECT="${GOOGLE_CLOUD_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}"
 REGION="${GOOGLE_CLOUD_LOCATION:-us-central1}"
 SERVICE_NAME="${SERVICE_NAME:-workout-coach-service}"
 APP_NAME="${APP_NAME:-challenge_5_deployment}"
@@ -19,21 +17,16 @@ usage() {
 Usage: ./challenge_5_deployment/deploy.sh [OPTIONS]
 
 Deploy the standalone workout coach ADK app to Google Cloud Run.
-
-This is NOT a local launcher: it uses Cloud Build/Docker. To run the agent
-locally with the ADK Web UI, use ./run_app.sh instead.
+(For local testing in the ADK Web UI, use ./challenge_5_deployment/run_app.sh.)
 
 Options:
-  --confirm              Required to actually deploy (safety guard).
-  --dry-run              Print the deployment command without executing it.
-  --with-ui              Also deploy the ADK dev UI (API server only by default).
-  --project ID           GCP project (default: $GOOGLE_CLOUD_PROJECT or lab project).
+  --confirm              Required to actually deploy.
+  --dry-run              Print the `adk deploy cloud_run` command without running it.
+  --with-ui              Include the ADK dev UI (API server only by default).
+  --project ID           GCP project (default: $GOOGLE_CLOUD_PROJECT or gcloud default).
   --region REGION        GCP region (default: $GOOGLE_CLOUD_LOCATION or us-central1).
   --service-name NAME    Cloud Run service name (default: workout-coach-service).
   -h, --help             Show this help.
-
-Prerequisites: authenticated gcloud CLI, Cloud Build permissions, and the
-Vertex AI API enabled on the project. See the challenge README for details.
 EOF
 }
 
@@ -46,10 +39,15 @@ while [[ $# -gt 0 ]]; do
     --region) REGION="${2:?--region requires a value}"; shift ;;
     --service-name) SERVICE_NAME="${2:?--service-name requires a value}"; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
   esac
   shift
 done
+
+if [[ -z "$PROJECT" ]]; then
+  echo "Error: set GOOGLE_CLOUD_PROJECT, configure gcloud, or pass --project." >&2
+  exit 1
+fi
 
 cmd=(
   adk deploy cloud_run
@@ -71,8 +69,8 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   exit 0
 fi
 if [[ "$CONFIRM" -ne 1 ]]; then
-  echo "Refusing to deploy without --confirm (this uses Cloud Build/Docker)." >&2
-  echo "To start the agent locally with the ADK Web UI, run: ./challenge_5_deployment/run_app.sh" >&2
+  echo "Refusing to deploy without --confirm." >&2
+  echo "To run locally with the ADK Web UI: ./challenge_5_deployment/run_app.sh" >&2
   exit 1
 fi
 

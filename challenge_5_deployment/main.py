@@ -13,23 +13,20 @@ import os
 import sys
 from pathlib import Path
 
-os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "True")
-os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+os.environ.setdefault("GOOGLE_GENAI_USE_ENTERPRISE", "1")
 os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-central1")
 
-CHALLENGE_DIR = Path(__file__).resolve().parent
-REPO_ROOT = CHALLENGE_DIR.parent
-for _p in (str(REPO_ROOT), str(CHALLENGE_DIR)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+APP_DIR = Path(__file__).resolve().parent
+if str(APP_DIR) not in sys.path:
+    sys.path.insert(0, str(APP_DIR))
 
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-try:
+if __package__:
     from .agent import WORKOUT_COACH_INSTRUCTION, create_workout_coach_agent
-except ImportError:
+else:
     from agent import WORKOUT_COACH_INSTRUCTION, create_workout_coach_agent
 
 APP_NAME = "challenge_5_deployment"

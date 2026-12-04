@@ -1,11 +1,7 @@
-"""Challenge 3: custom Python MCP server + Google's existing MCP server."""
+"""Challenge 3: Custom Python MCP server + Google's Developer Knowledge MCP server."""
 
-try:
-    from .agents.root_agent import create_root_agent
-except (ImportError, ValueError):
-    from agents.root_agent import create_root_agent
+from . import agent
+from .agent import root_agent
+from .agents.root_agent import create_root_agent
 
-root_agent = create_root_agent()
-agent = root_agent
-
-__all__ = ["create_root_agent", "root_agent", "agent"]
+__all__ = ["agent", "root_agent", "create_root_agent"]

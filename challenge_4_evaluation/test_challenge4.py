@@ -23,8 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "True")
-os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+os.environ.setdefault("GOOGLE_GENAI_USE_ENTERPRISE", "1")
 os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-central1")
 
 CHALLENGE_DIR = Path(__file__).resolve().parent

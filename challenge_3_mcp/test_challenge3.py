@@ -10,9 +10,9 @@ import os
 import sys
 from pathlib import Path
 
-# Vertex AI env (set for parity with main.py; tests never call the model).
-os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "True")
-os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+# Vertex AI env (tests never call the model).
+os.environ.setdefault("GOOGLE_GENAI_USE_ENTERPRISE", "1")
+os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "local-test-project")
 os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-central1")
 
 CHALLENGE_DIR = Path(__file__).resolve().parent

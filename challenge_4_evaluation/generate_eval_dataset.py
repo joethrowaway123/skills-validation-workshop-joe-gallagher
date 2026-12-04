@@ -23,8 +23,7 @@ from google.adk.evaluation.eval_set import EvalSet
 from google.genai import types as genai_types
 from pydantic import BaseModel, Field
 
-os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "True")
-os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+os.environ.setdefault("GOOGLE_GENAI_USE_ENTERPRISE", "1")
 os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-central1")
 
 CHALLENGE_DIR = Path(__file__).resolve().parent
@@ -79,7 +78,7 @@ Official Policy Reference:
 
 
 def generate_eval_set() -> EvalSet:
-    project = os.environ.get("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+    project = os.environ.get("GOOGLE_CLOUD_PROJECT") or None
     location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
     client = genai.Client(vertexai=True, project=project, location=location)
 

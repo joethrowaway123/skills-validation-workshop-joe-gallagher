@@ -1,11 +1,8 @@
-"""Discovery entry point for ADK Web (Playground).
+"""ADK entry point for Challenge 3: Custom MCP + Google Developer Knowledge MCP."""
 
-``adk web`` looks for a module-level ``root_agent`` or ``agent`` here.
-"""
-
-try:
+if __package__:
     from .agents.root_agent import create_root_agent
-except (ImportError, ValueError):
+else:
     from agents.root_agent import create_root_agent
 
 root_agent = create_root_agent()

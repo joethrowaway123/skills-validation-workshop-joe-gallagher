@@ -104,7 +104,7 @@ def _get_threshold(eval_metric: EvalMetric, default: float = 0.8) -> float:
 
 
 def _get_genai_client() -> genai.Client:
-    project = os.environ.get("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+    project = os.environ.get("GOOGLE_CLOUD_PROJECT") or None
     location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-east1")
     return genai.Client(vertexai=True, project=project, location=location)
 

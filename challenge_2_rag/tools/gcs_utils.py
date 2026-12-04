@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 # Default local documents directory
 DEFAULT_DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
-DEFAULT_PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT", "qwiklabs-gcp-01-ee1df2eabe3f")
+DEFAULT_PROJECT_ID = os.environ.get("GOOGLE_CLOUD_PROJECT", "local-project")
 DEFAULT_GCS_BUCKET = os.environ.get("RAG_GCS_BUCKET", f"{DEFAULT_PROJECT_ID}-rag-docs")
 
 
