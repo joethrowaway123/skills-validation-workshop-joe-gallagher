@@ -1,47 +1,32 @@
 # Challenge 5 — Deployable Workout Coach (`Coach Nova`)
 
-A **fully self-contained ADK app** scaffolded with `adk create challenge_5_deployment` and customized into a simple workout-planning coach. It has zero dependencies on challenges 1–4 and can be copied anywhere to run locally or deploy to Cloud Run.
+Self-contained Google ADK app scaffolded with `adk create` and deployed to **Google Cloud Vertex AI Agent Engine (Agent Runtime)** and **Gemini Enterprise**.
 
-## What the Agent Does
+## Key Notes
 
-`workout_coach_agent` (`gemini-2.5-flash` + `RetryConfig`):
-- Gathers goal, experience level, weekly schedule, equipment, and injury constraints.
-- Builds a scannable weekly split with warm-ups, sets × reps, rest periods, cool-downs, and progression rules.
-- Offers bodyweight alternatives and defers medical/injury issues to a qualified clinician.
+- **Standalone ADK app (`agent.py`):** `workout_coach_agent` on `gemini-2.5-flash` with `RetryConfig`; gathers goal, experience level, schedule, equipment, and injury constraints to build safe, progressive weekly training plans.
+- **Cloud deployment verified:** Deployed to Vertex AI Agent Runtime (`us-central1`, telemetry enabled) and registered in Gemini Enterprise (`coach-nova-app`). Also includes `deploy.sh` for optional Cloud Run deployment (`adk deploy cloud_run`).
 
-## Key Files
+## Screenshots
 
-- `agent.py` / `__init__.py` — ADK entry point (`root_agent`, `agent`, `create_workout_coach_agent`)
-- `run_app.sh` — standalone local ADK Web UI launcher (no Docker)
-- `main.py` — CLI showcase, `--interactive` chat, and `--show-instruction`
-- `test_challenge5.py` — offline unit + stub-LLM Runner tests
-- `deploy.sh` & `requirements.txt` — optional Cloud Run deployment (`adk deploy cloud_run`)
+- [`screenshots/quick agent test.png`](./screenshots/quick%20agent%20test.png) — Local ADK agent test.
+- [`screenshots/in playground.png`](./screenshots/in%20playground.png) — Vertex AI Playground verification.
+- [`screenshots/deployed on platform.png`](./screenshots/deployed%20on%20platform.png) — Deployed `Coach Nova (Workout Coach)` on Google Cloud Agent Runtime (`us-central1`).
+- [`screenshots/deployed on enterprise.png`](./screenshots/deployed%20on%20enterprise.png) — Registered in Gemini Enterprise.
+- [`screenshots/enterprise works.png`](./screenshots/enterprise%20works.png) — Live Coach Nova conversation inside Gemini Enterprise.
 
-## Run Standalone (Local ADK Web UI)
+## Run, Test & Deploy
 
 ```bash
-# From repo root (either command runs ONLY this app on port 8000):
+# Local ADK Web UI
 ./run_web.sh 5
-./challenge_5_deployment/run_app.sh
+# or: ./challenge_5_deployment/run_app.sh
 
-# Or directly via ADK CLI:
-adk web --port 8000 --allow_origins "*" challenge_5_deployment
-adk run challenge_5_deployment
-```
-
-### CLI & Offline Tests
-
-```bash
-python3 challenge_5_deployment/main.py --show-instruction
+# CLI demo & offline tests
 python3 challenge_5_deployment/main.py --interactive
 python3 challenge_5_deployment/test_challenge5.py
-```
 
-## Optional: Deploy to Cloud Run
-
-Uses Cloud Build/Docker to host the ADK API server (add `--with-ui` to include the dev UI):
-
-```bash
+# Optional Cloud Run deployment
 ./challenge_5_deployment/deploy.sh --dry-run
 ./challenge_5_deployment/deploy.sh --confirm --with-ui
 ```

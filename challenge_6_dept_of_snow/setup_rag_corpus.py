@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 os.environ.setdefault("GOOGLE_GENAI_USE_ENTERPRISE", "1")
-os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-central1")
+os.environ.setdefault("ADS_RAG_LOCATION", "us-west1")
 
 APP_DIR = Path(__file__).resolve().parent
 if str(APP_DIR) not in sys.path:
@@ -58,7 +58,7 @@ def main() -> None:
     args = parser.parse_args()
 
     project = os.environ.get("GOOGLE_CLOUD_PROJECT", "<unset>")
-    location = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
+    location = os.environ.get("ADS_RAG_LOCATION", "us-west1")
     bucket = args.bucket or f"{project}-ads-snow-policies"
     docs = load_policy_documents(DOCS_DIR)
 

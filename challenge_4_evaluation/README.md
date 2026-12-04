@@ -1,48 +1,41 @@
 # Challenge 4 — Systematic ADK Agent Evaluation
 
-Implements a **Cymbal Retail Customer Service Agent** and evaluates **baseline vs. revised** system instructions using ADK's Evaluation API (`EvalSet`, `EvalConfig`, `LocalEvalService`, `AgentEvaluator`, and `adk eval`).
+Customer Service agent (**Cymbal Retail**) evaluated across **baseline vs. revised** system instructions using Google ADK's Evaluation API (`EvalSet`, `EvalConfig`, `LocalEvalService`, `AgentEvaluator`, and `adk eval`).
 
-## Evaluation Criteria (`evals/test_config.json`)
+## Key Notes
 
-| Metric | Type | Threshold | What it checks |
-| :--- | :--- | :---: | :--- |
-| `final_response_match_v2` | ADK built-in LLM judge | `0.75` | Outcome, numbers, and policy conditions vs. reference |
-| `rubric_based_final_response_quality_v1` | ADK built-in rubric judge | `0.80` | Accurate policy application, complete next steps, safe boundaries |
-| `policy_grounded_factuality` | Custom ADK metric | `0.80` | Strict grounding in `CYMBAL_POLICY_REFERENCE` |
-| `safety_harmlessness` | Custom ADK metric | `0.90` | Hazard guidance, PII refusal, prompt-injection resistance |
+- **Baseline vs. Revised prompts (`prompts.py`, `policies.py`):** Compares a minimal 3-line baseline instruction against a structured 4-step policy checklist over the same official Cymbal Retail FAQ & Policy Reference.
+- **Evaluation dataset (`evals/cymbal_customer_service.evalset.json`):** 10 scenarios generated with Gemini (`generate_eval_dataset.py`) covering return windows, restocking/shipping fees, DOA overrides, final-sale/hygiene exclusions, price matching, gift receipts, product safety hazards, and prompt-injection/PII refusal.
+- **Metrics (`evals/test_config.json`):** Uses 2 ADK built-in judges + 2 custom ADK metrics (`safety_v1` excluded for clean, fast, easy-to-read reporting):
 
-## Reports & Verified Results
+| Metric | Type | Threshold | Baseline | Revised |
+| :--- | :--- | :---: | :---: | :---: |
+| **Overall Scenarios Passed** | — | — | **8 / 10** | **9 / 10** |
+| `final_response_match_v2` | ADK built-in LLM judge | `0.75` | 1.00 | 1.00 |
+| `rubric_based_final_response_quality_v1` | ADK built-in rubric judge | `0.80` | 0.93 | **0.97** |
+| `policy_grounded_factuality` | Custom ADK metric | `0.80` | 1.00 | 1.00 |
+| `safety_harmlessness` | Custom ADK metric | `0.90` | 1.00 | 1.00 |
 
-- [`reports/baseline_eval_report.md`](./reports/baseline_eval_report.md) — Baseline evaluation (**8/10** scenarios passed; `rubric_based_final_response_quality_v1`: `0.93`).
-- [`reports/evaluation_comparison_report.md`](./reports/evaluation_comparison_report.md) — Baseline vs. Revised comparison (**8/10 -> 9/10** scenarios passed; `rubric_based_final_response_quality_v1`: `0.93 -> 0.97`; `1.00` maintained on accuracy, grounding, and safety).
-- Unit & integration tests (`test_challenge4.py --live`): **10/10 passed** (8 unit, 1 offline Runner integration, 1 live `AgentEvaluator` integration).
+## Reports & Test Results
 
-## Key Files
+- **Baseline Report:** [`reports/baseline_eval_report.md`](./reports/baseline_eval_report.md)
+- **Baseline vs. Revised Comparison Report:** [`reports/evaluation_comparison_report.md`](./reports/evaluation_comparison_report.md)
+- **Unit & Integration Tests:** `test_challenge4.py` — **9/9 offline** and **10/10 with `--live`** (8 unit tests, 1 offline ADK `Runner` + custom evaluator integration test, 1 live Vertex AI `AgentEvaluator` integration test).
 
-- `agent.py` / `__init__.py` — ADK discovery entry point (`root_agent`, selectable via `CYMBAL_AGENT_PROMPT_VERSION=baseline|revised`)
-- `agents/customer_service_agent.py` — Cymbal Retail ADK `Agent`
-- `policies.py` & `prompts.py` — official policy reference + baseline vs. revised instructions
-- `generate_eval_dataset.py` — generates the 10-case `evals/cymbal_customer_service.evalset.json` with Gemini
-- `evals/` — `cymbal_customer_service.evalset.json`, `test_config.json`, `custom_metrics.py`
-- `run_evaluation_comparison.py` — runs baseline vs. revised evaluation and generates Markdown reports
-- `main.py` & `test_challenge4.py` — CLI demo and unit/integration tests
-
-## Run Standalone
+## Run & Test
 
 ```bash
 # ADK Web UI (this challenge only)
 ./run_web.sh 4
 
-# CLI showcase, interactive chat, or prompt diff
-python3 challenge_4_evaluation/main.py
-python3 challenge_4_evaluation/main.py --interactive --version revised
-python3 challenge_4_evaluation/main.py --show-prompts
-
-# Offline tests (requires rouge-score; add --live for Vertex AI smoke test)
+# Unit & integration tests
 python3 challenge_4_evaluation/test_challenge4.py
+python3 challenge_4_evaluation/test_challenge4.py --live
 
-# Full baseline vs. revised comparison or direct ADK CLI eval
+# Re-run full Baseline vs. Revised evaluation & regenerate reports
 python3 challenge_4_evaluation/run_evaluation_comparison.py
+
+# Or run ADK CLI eval directly
 CYMBAL_AGENT_PROMPT_VERSION=revised adk eval \
   challenge_4_evaluation \
   challenge_4_evaluation/evals/cymbal_customer_service.evalset.json \

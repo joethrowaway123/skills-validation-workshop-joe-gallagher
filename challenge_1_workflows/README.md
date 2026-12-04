@@ -1,6 +1,11 @@
 # Challenge 1 — The Coolness Verification Bureau
 
-A multi-agent Google ADK app that judges whether a proposed slang word is cool. Demonstrates **root routing/handoffs**, a **3-stage `SequentialAgent` workflow**, **shared session state**, and **human-in-the-loop (HITL) feedback**.
+Multi-agent Google ADK application demonstrating **root routing/handoffs**, a **3-stage `SequentialAgent` workflow**, **shared session state**, and **human-in-the-loop (HITL) feedback**.
+
+## Key Notes
+
+- **Deterministic 3-stage pipeline:** `SequentialAgent` passes state across `research_agent` → `validation_agent` → `refinement_agent` via `output_key` (`research_notes` → `validation_report` → `refined_output`) and `{key}` / `{refined_output?}` templates.
+- **Session state & HITL:** Custom ADK tools (`look_up_slang`, `record_feedback`) persist `slang_word`, `search_history`, and `human_feedback` via `ToolContext.state`.
 
 ## Architecture
 
@@ -19,18 +24,12 @@ flowchart TD
     F -->|refined_output| Feedback
 ```
 
-State flows between stages via `output_key` (`research_notes` → `validation_report` → `refined_output`) and `{key}` / `{refined_output?}` instruction templating, while tools (`look_up_slang`, `record_feedback`) persist `slang_word`, `search_history`, and `human_feedback` via `ToolContext.state`.
+## Screenshots
 
-## Key Files
+- [`screenshots/updated1.png`](./screenshots/updated1.png) — ADK Web UI showing `root_coordinator` → `greeting_agent` handoff and `research_pipeline` (`look_up_slang` + state updates).
+- [`screenshots/updated2.png`](./screenshots/updated2.png) — ADK Web UI showing the `SequentialAgent` graph, `validation_report` / `refined_output` state keys, and handoff to `feedback_agent`.
 
-- `agent.py` / `__init__.py` — ADK discovery entry point (`root_agent`)
-- `workflow.py` — 3-stage `SequentialAgent` (`research_agent` → `validation_agent` → `refinement_agent`)
-- `agents/` — `root_agent.py`, `greeting_agent.py`, `researcher.py`, `validator.py`, `refiner.py`, `feedback_agent.py`
-- `tools/slang_tools.py` — `look_up_slang` and `record_feedback`
-- `main.py` — 4-turn showcase & interactive CLI
-- `test_challenge1.py` — offline unit tests
-
-## Run Standalone
+## Run & Test
 
 ```bash
 # ADK Web UI (this challenge only)
@@ -40,11 +39,8 @@ State flows between stages via `output_key` (`research_notes` → `validation_re
 python3 challenge_1_workflows/main.py
 python3 challenge_1_workflows/main.py --interactive
 
-# Offline tests (no LLM calls)
+# Offline unit tests (no LLM calls)
 python3 challenge_1_workflows/test_challenge1.py
 ```
 
-### Sample Demo Prompts
-- *"What is this place and what can you do?"* (routes to `greeting_agent`)
-- *"Vibe check: is 'skibidi' cool?"* (runs Research → Validate → Refine)
-- *"Yes, that verdict is adequate."* (records HITL feedback into session state)
+**Sample prompts:** *"What is this place and what can you do?"* → *"Vibe check: is 'skibidi' cool?"* → *"Yes, that verdict is adequate."*

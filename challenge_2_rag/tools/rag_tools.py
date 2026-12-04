@@ -1,6 +1,5 @@
 """RAG Retrieval and Document Search Tools for Challenge 2."""
 
-import re
 from typing import Optional
 from google.adk.tools import ToolContext
 
@@ -28,7 +27,6 @@ except (ImportError, ValueError):
     )
 
 __all__ = [
-    "search_knowledge_base",
     "read_document",
     "list_documents_catalog",
     "fetch_gcs_document",
@@ -36,89 +34,6 @@ __all__ = [
     "query_rag_data_store",
     "list_rag_data_stores",
 ]
-
-
-def search_knowledge_base(
-    query: str,
-    category: Optional[str] = None,
-    tool_context: Optional[ToolContext] = None,
-) -> str:
-    """Searches the enterprise documentation repository for relevant sections and policies.
-
-    Args:
-        query: Keywords or natural language question to search for (e.g., 'parental leave', 'MFA hardware keys', 'GCS bucket lifecycle').
-        category: Optional category filter (e.g. 'Human Resources & Operations', 'IT & Cyber Security', 'Cloud Engineering & DevOps', 'Customer Support & Operations', 'Product Management & Engineering').
-        tool_context: ToolContext providing session state access.
-
-    Returns:
-        Structured search results with document IDs, titles, sections, and excerpts.
-    """
-    if tool_context and hasattr(tool_context, "state") and tool_context.state is not None:
-        history = tool_context.state.get("search_history", [])
-        history.append(query)
-        tool_context.state["search_history"] = history
-
-    query_terms = [t.lower() for t in re.findall(r"\w+", query) if len(t) > 2]
-    unique_docs = get_unique_local_documents()
-
-    scored_sections = []
-
-    for doc in unique_docs:
-        # Category filter check
-        if category and category.lower() not in doc.get("category", "").lower():
-            continue
-
-        for sec in doc.get("sections", []):
-            sec_text = (sec.get("title", "") + " " + sec.get("content", "")).lower()
-            score = 0
-            matched_terms = []
-
-            for term in query_terms:
-                count = sec_text.count(term)
-                if count > 0:
-                    score += count * (3 if term in sec.get("title", "").lower() else 1)
-                    matched_terms.append(term)
-
-            if score > 0:
-                scored_sections.append({
-                    "doc_id": doc["id"],
-                    "filename": doc["filename"],
-                    "doc_title": doc["title"],
-                    "category": doc["category"],
-                    "section_title": sec["title"],
-                    "content": sec["content"],
-                    "score": score,
-                    "matched_terms": matched_terms
-                })
-
-    # Sort by relevance score descending
-    scored_sections.sort(key=lambda x: x["score"], reverse=True)
-
-    if not scored_sections:
-        return (
-            f"No specific documentation matched query '{query}'."
-            f" Available document categories: HR & Policies, IT Security, Cloud Architecture, Customer Support FAQ, Product Catalog."
-            f" Try searching with broader keywords or listing all documents using 'list_documents_catalog'."
-        )
-
-    # Return top 3 most relevant sections
-    top_matches = scored_sections[:3]
-
-    if tool_context and hasattr(tool_context, "state") and tool_context.state is not None:
-        retrieved = [f"{m['doc_id']}#{m['section_title']}" for m in top_matches]
-        tool_context.state["last_retrieved_docs"] = retrieved
-
-    output_lines = [f"### Knowledge Base Search Results for: '{query}'\n"]
-    for i, m in enumerate(top_matches, 1):
-        output_lines.append(
-            f"**Result {i}: [{m['doc_id']}] {m['doc_title']}**\n"
-            f"- **Category:** {m['category']}\n"
-            f"- **Section:** `{m['section_title']}`\n"
-            f"- **Excerpt:**\n{m['content']}\n"
-            f"---\n"
-        )
-
-    return "\n".join(output_lines)
 
 
 def read_document(

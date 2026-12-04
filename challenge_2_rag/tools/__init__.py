@@ -2,7 +2,6 @@
 
 try:
     from .rag_tools import (
-        search_knowledge_base,
         read_document,
         list_documents_catalog,
         fetch_gcs_document,
@@ -23,7 +22,6 @@ try:
     )
 except (ImportError, ValueError):
     from tools.rag_tools import (
-        search_knowledge_base,
         read_document,
         list_documents_catalog,
         fetch_gcs_document,
@@ -44,7 +42,6 @@ except (ImportError, ValueError):
     )
 
 __all__ = [
-    "search_knowledge_base",
     "read_document",
     "list_documents_catalog",
     "fetch_gcs_document",

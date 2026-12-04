@@ -40,7 +40,6 @@ from tools.rag_tools import (
     list_rag_data_stores,
     query_rag_data_store,
     read_document,
-    search_knowledge_base,
 )
 
 
@@ -114,27 +113,6 @@ def test_google_cloud_rag_data_store():
     assert "novacorp-enterprise-knowledge" in res_list
 
     print("✅ Successfully verified Google Cloud Vertex AI RAG Engine corpus resolution, querying, and listing.")
-
-
-def test_rag_tools_search():
-    """Verifies search_knowledge_base relevance and ToolContext state tracking."""
-    print("Testing search_knowledge_base tool...")
-    ctx = MockToolContext()
-
-    result_leave = search_knowledge_base(query="parental leave duration", tool_context=ctx)
-    assert "POL-2026-V3" in result_leave
-    assert "12 weeks" in result_leave
-    assert "parental leave duration" in ctx.state.get("search_history", [])
-
-    result_mfa = search_knowledge_base(query="MFA hardware security keys", tool_context=ctx)
-    assert "SEC-2026-V4" in result_mfa
-    assert "FIDO2" in result_mfa or "Titan" in result_mfa
-
-    result_gcs = search_knowledge_base(query="Cloud Storage lifecycle transition Nearline", tool_context=ctx)
-    assert "ARCH-2026-V2" in result_gcs
-    assert "Nearline" in result_gcs
-
-    print("✅ Successfully verified search_knowledge_base relevance and state updates.")
 
 
 def test_rag_tools_read_and_catalog():
@@ -236,7 +214,6 @@ def run_all_tests():
 
     test_document_loading_and_parsing()
     test_google_cloud_rag_data_store()
-    test_rag_tools_search()
     test_rag_tools_read_and_catalog()
     test_agent_structure_and_discovery()
     asyncio.run(test_runner_session_lifecycle())

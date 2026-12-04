@@ -8,7 +8,7 @@ PORT="${PORT:-8000}"
 export GOOGLE_GENAI_USE_ENTERPRISE=1
 export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}"
 export GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
-export ADS_RAG_LOCATION="${ADS_RAG_LOCATION:-us-central1}"
+export ADS_RAG_LOCATION="${ADS_RAG_LOCATION:-us-west1}"
 
 echo "=========================================================="
 echo " Starting ADK Web UI: Alaska Department of Snow (ADS)"

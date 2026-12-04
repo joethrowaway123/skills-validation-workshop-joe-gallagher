@@ -1,6 +1,12 @@
 # Challenge 2 — Enterprise RAG & Live Google Search
 
-A multi-agent Google ADK system (**NovaCorp Knowledge Hub**) that routes between **private enterprise documents** (Vertex AI RAG Engine + GCS) and **live Google Search** using `AgentTool`.
+Multi-agent Google ADK system (**NovaCorp Knowledge Hub**) that routes queries between **private enterprise knowledge** and **live Google Search** using `AgentTool`.
+
+## Key Notes (RAG Grounding)
+
+- **Live Google Cloud Vertex AI RAG Engine:** Private knowledge queries are served from a real **Google Cloud Vertex AI RAG Engine** corpus (`novacorp-enterprise-knowledge`) backed by Google Cloud Storage (`gs://<project>-rag-docs/docs/`), using ADK's `VertexAiRagRetrieval` tool (`agents/doc_search_agent.py`) and `agentplatform.Client.rag` (`tools/rag_engine_store.py`).
+- **Role of local `docs/*.md` files:** The 5 synthetic markdown files in `docs/` (`POL-2026-V3`, `SEC-2026-V4`, `ARCH-2026-V2`, `FAQ-2026-V1`, `PROD-2026-V1`) are **source seed documents** uploaded to GCS and imported into the Vertex AI RAG Engine corpus during setup (`--sync-gcs` / `create_rag_data_store`). They are only used locally as an offline fallback when Vertex AI RAG Engine is unreachable (such as during offline unit tests).
+- **Hybrid grounding via `AgentTool`:** Wrapping `doc_search_agent` (`VertexAiRagRetrieval`) and `basic_search_agent` (`google_search`) as `AgentTool`s lets `rag_coordinator` combine private RAG and live web search in a single turn without hitting Gemini's single-built-in-tool limit.
 
 ## Architecture
 
@@ -11,22 +17,16 @@ flowchart TD
     Coord -->|Live Web| WebSearch[basic_search_agent<br/>google_search]
     Coord -->|Multi-doc Synthesis| DocSum[doc_summarizer_agent]
 
-    DocSearch --> VertexRAG[(Vertex AI RAG Engine<br/>novacorp-enterprise-knowledge)]
+    DocSearch --> VertexRAG[(Google Cloud Vertex AI RAG Engine<br/>novacorp-enterprise-knowledge)]
+    DocSum --> VertexRAG
     WebSearch --> Google[(Google Search)]
 ```
 
-Wrapping each grounded sub-agent in `AgentTool` lets `rag_coordinator` combine private RAG retrieval and live Google Search in a single turn without hitting Gemini's single-built-in-tool limit. When offline or when no remote corpus is provisioned, `tools/rag_engine_store.py` falls back cleanly to the deduplicated local markdown docs in `docs/`.
+## Screenshot
 
-## Key Files
+- [`screenshots/sample.png`](./screenshots/sample.png) — ADK Web UI demonstrating a hybrid query combining NovaCorp's internal home office stipend (`POL-2026-V3`, $1,200/year) with live Google Search standing desk pricing.
 
-- `agent.py` / `__init__.py` — ADK discovery entry point (`root_agent`)
-- `agents/` — `rag_agent.py` (root router), `doc_search_agent.py` (`VertexAiRagRetrieval`), `basic_search_agent.py` (`google_search`), `doc_summarizer_agent.py`
-- `tools/` — `rag_engine_store.py`, `rag_tools.py`, `gcs_utils.py`
-- `docs/` — 5 synthetic NovaCorp markdown documents (`POL`, `SEC`, `ARCH`, `FAQ`, `PROD`)
-- `main.py` — 3-turn showcase, interactive CLI, and `--sync-gcs` helper
-- `test_challenge2.py` — offline unit tests
-
-## Run Standalone
+## Run & Test
 
 ```bash
 # ADK Web UI (this challenge only)
@@ -36,14 +36,13 @@ Wrapping each grounded sub-agent in `AgentTool` lets `rag_coordinator` combine p
 python3 challenge_2_rag/main.py
 python3 challenge_2_rag/main.py --interactive
 
-# Optional: upload docs/ to a GCS bucket
+# Sync seed docs to GCS bucket (corpus setup)
 python3 challenge_2_rag/main.py --sync-gcs <YOUR_BUCKET_NAME>
 
-# Offline tests (no LLM calls)
+# Unit tests
 python3 challenge_2_rag/test_challenge2.py
 ```
 
-### Sample Demo Prompts
-- **Private RAG:** *"What are NovaCorp's rules on parental leave and home office stipends?"*
-- **Live Search:** *"Search Google for what FIDO2 WebAuthn hardware keys are and list two popular vendors."*
-- **Hybrid:** *"Check NovaCorp's home office allowance in POL-2026-V3, then search Google for current standing desk prices to see if it covers one."*
+**Sample prompts:**
+- *Private RAG:* `"What are NovaCorp's rules on parental leave and home office stipends?"`
+- *Hybrid:* `"Check NovaCorp's home office allowance in POL-2026-V3, then search Google for current standing desk prices to see if it covers one."`

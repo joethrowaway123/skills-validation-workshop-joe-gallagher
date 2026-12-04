@@ -332,7 +332,7 @@ def provision_vertex_rag_corpus(
     project = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if not project:
         raise RuntimeError("GOOGLE_CLOUD_PROJECT must be set to provision Vertex AI RAG.")
-    location = os.environ.get("ADS_RAG_LOCATION", "us-central1")
+    location = os.environ.get("ADS_RAG_LOCATION", "us-west1")
     target_bucket = bucket_name or f"{project}-ads-snow-policies"
 
     storage_client = storage.Client(project=project)

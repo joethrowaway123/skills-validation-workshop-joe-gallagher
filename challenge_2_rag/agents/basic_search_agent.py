@@ -29,7 +29,3 @@ Guidelines:
 """,
         tools=[google_search],
     )
-
-
-# Module-level agent instance
-basic_search_agent = create_basic_search_agent()
