@@ -1,0 +1,212 @@
+{
+  "last_updated": "2026-12-04T15:30:00Z",
+  "corridors": [
+    {
+      "corridor_id": "SEWARD-HWY-TURNAGAIN",
+      "name": "Seward Highway (AK-1 / AK-9) — Turnagain Pass",
+      "mileposts": "MP 45–75",
+      "region": "Southcentral",
+      "priority_tier": "Tier 1",
+      "status": "CHAINS_REQUIRED",
+      "snow_inches": 14.5,
+      "visibility_miles": 0.2,
+      "visibility_low_minutes": 40,
+      "wind_gusts_mph": 48,
+      "avalanche_hazard": "HIGH",
+      "surface_friction": 0.19,
+      "notes": "Heavy wet snow and blowing drift at Turnagain Pass summit; active avalanche mitigation under evaluation.",
+      "detour_route": "No paved highway detour available between Anchorage and Seward/Kenai Peninsula."
+    },
+    {
+      "corridor_id": "GLENN-HWY-PALMER",
+      "name": "Glenn Highway (AK-1) — Eagle River to Palmer",
+      "mileposts": "MP 20–55",
+      "region": "Mat-Su / Southcentral",
+      "priority_tier": "Tier 1",
+      "status": "CAUTION_WINTER_DRIVING",
+      "snow_inches": 4.2,
+      "visibility_miles": 0.75,
+      "visibility_low_minutes": 0,
+      "wind_gusts_mph": 28,
+      "avalanche_hazard": "LOW",
+      "surface_friction": 0.28,
+      "notes": "Snow-packed lanes near Knik River Bridge; PLOW-103 actively treating with brine and sand.",
+      "detour_route": "Old Glenn Highway (AK-1A) available for local traffic; expect +20 min delay."
+    },
+    {
+      "corridor_id": "PARKS-HWY-DENALI",
+      "name": "George Parks Highway (AK-3) — Talkeetna to Broad Pass",
+      "mileposts": "MP 99–163",
+      "region": "Interior / Mat-Su",
+      "priority_tier": "Tier 1",
+      "status": "CHAINS_REQUIRED",
+      "snow_inches": 9.5,
+      "visibility_miles": 0.4,
+      "visibility_low_minutes": 15,
+      "wind_gusts_mph": 38,
+      "avalanche_hazard": "MODERATE",
+      "surface_friction": 0.22,
+      "notes": "Heavy drifting across Broad Pass; commercial trucks required to chain up at MP 135.",
+      "detour_route": "Glenn Highway (AK-1) to Richardson Highway (AK-4) via Glennallen (significant mileage increase)."
+    },
+    {
+      "corridor_id": "RICHARDSON-HWY-THOMPSON",
+      "name": "Richardson Highway (AK-4) — Thompson Pass to Valdez",
+      "mileposts": "MP 15–45",
+      "region": "Valdez / Copper River",
+      "priority_tier": "Tier 1",
+      "status": "CLOSED",
+      "snow_inches": 22.0,
+      "visibility_miles": 0.1,
+      "visibility_low_minutes": 95,
+      "wind_gusts_mph": 62,
+      "avalanche_hazard": "EXTREME",
+      "surface_friction": 0.12,
+      "notes": "Closed by District Operations Supervisor M. Alvarez with Alaska State Troopers checkpoints at MP 15 and MP 45. Zero-visibility whiteout; plow crews on mandatory weather pull-off.",
+      "detour_route": "No paved highway detour available into Valdez."
+    },
+    {
+      "corridor_id": "STERLING-HWY-COOPER",
+      "name": "Sterling Highway (AK-1) — Cooper Landing to Soldotna",
+      "mileposts": "MP 45–95",
+      "region": "Kenai Peninsula",
+      "priority_tier": "Tier 1",
+      "status": "CAUTION_WINTER_DRIVING",
+      "snow_inches": 3.5,
+      "visibility_miles": 0.85,
+      "visibility_low_minutes": 0,
+      "wind_gusts_mph": 22,
+      "avalanche_hazard": "LOW",
+      "surface_friction": 0.3,
+      "notes": "Packed snow and slick curves in Kenai Canyon; plows scheduled on standard rotation.",
+      "detour_route": "Skilak Lake Road (unmaintained gravel — NOT recommended in winter storm conditions)."
+    },
+    {
+      "corridor_id": "JOHANSEN-EXPY-FAIRBANKS",
+      "name": "Johansen Expressway — Fairbanks Urban Corridor",
+      "mileposts": "MP 0–5",
+      "region": "Interior / Fairbanks",
+      "priority_tier": "Tier 2",
+      "status": "OPEN",
+      "snow_inches": 1.8,
+      "visibility_miles": 1.5,
+      "visibility_low_minutes": 0,
+      "wind_gusts_mph": 12,
+      "avalanche_hazard": "NONE",
+      "surface_friction": 0.42,
+      "notes": "Light flurries; dry cold snowpack with good visibility.",
+      "detour_route": "College Road or Airport Way."
+    }
+  ],
+  "plow_fleet": [
+    {
+      "unit_id": "PLOW-101",
+      "equipment_type": "Heavy V-Plow / Tandem Sander",
+      "depot": "Anchorage",
+      "region": "Southcentral",
+      "status": "AVAILABLE",
+      "assigned_corridor": null,
+      "crew_id": "CREW-ANC-01",
+      "shift_hours_worked": 4.5,
+      "fuel_percent": 88,
+      "sand_brine_percent": 90
+    },
+    {
+      "unit_id": "PLOW-102",
+      "equipment_type": "Rotary Snowblower",
+      "depot": "Girdwood",
+      "region": "Southcentral",
+      "status": "AVAILABLE",
+      "assigned_corridor": null,
+      "crew_id": "CREW-GRD-02",
+      "shift_hours_worked": 6.0,
+      "fuel_percent": 82,
+      "sand_brine_percent": 0
+    },
+    {
+      "unit_id": "PLOW-103",
+      "equipment_type": "Heavy V-Plow / Tandem Sander",
+      "depot": "Palmer",
+      "region": "Mat-Su / Southcentral",
+      "status": "DISPATCHED",
+      "assigned_corridor": "GLENN-HWY-PALMER",
+      "crew_id": "CREW-PLM-03",
+      "shift_hours_worked": 5.5,
+      "fuel_percent": 74,
+      "sand_brine_percent": 65
+    },
+    {
+      "unit_id": "PLOW-104",
+      "equipment_type": "Heavy V-Plow / Tandem Sander",
+      "depot": "Anchorage",
+      "region": "Southcentral",
+      "status": "AVAILABLE",
+      "assigned_corridor": null,
+      "crew_id": "CREW-ANC-04",
+      "shift_hours_worked": 11.5,
+      "fuel_percent": 78,
+      "sand_brine_percent": 80
+    },
+    {
+      "unit_id": "PLOW-105",
+      "equipment_type": "Rotary Snowblower",
+      "depot": "Valdez",
+      "region": "Valdez / Copper River",
+      "status": "STANDBY_WEATHER_HOLD",
+      "assigned_corridor": "RICHARDSON-HWY-THOMPSON",
+      "crew_id": "CREW-VDZ-05",
+      "shift_hours_worked": 5.0,
+      "fuel_percent": 92,
+      "sand_brine_percent": 0
+    },
+    {
+      "unit_id": "PLOW-106",
+      "equipment_type": "Motor Grader with Wing Blade",
+      "depot": "Fairbanks",
+      "region": "Interior / Fairbanks",
+      "status": "AVAILABLE",
+      "assigned_corridor": null,
+      "crew_id": "CREW-FAI-06",
+      "shift_hours_worked": 3.0,
+      "fuel_percent": 95,
+      "sand_brine_percent": 100
+    }
+  ],
+  "dispatch_tickets": [
+    {
+      "ticket_id": "DISP-2026-001",
+      "unit_id": "PLOW-103",
+      "corridor_id": "GLENN-HWY-PALMER",
+      "priority_tier": "Tier 1",
+      "task_notes": "Continuous brine + sand passes from Eagle River to Palmer.",
+      "status": "ACTIVE",
+      "created_at": "2026-12-04T14:15:00Z"
+    }
+  ],
+  "public_alerts": [
+    {
+      "alert_id": "ALERT-2026-001",
+      "alert_level": "EMERGENCY_CLOSURE",
+      "corridor_id": "RICHARDSON-HWY-THOMPSON",
+      "headline": "EMERGENCY CLOSURE: Richardson Highway (AK-4) Closed at Thompson Pass (MP 15–45)",
+      "message": "Richardson Highway MP 15–45 is closed due to extreme avalanche hazard, 22 inches of drifting snow, and zero-visibility whiteout conditions (62 mph wind gusts).",
+      "motorist_guidance": "Do not attempt travel through Thompson Pass. Shelter in place in Valdez or Glennallen. Reopening time to be determined pending safety inspection. Dial 511 or visit 511.alaska.gov; call 911 for emergencies.",
+      "detour_info": "No paved highway detour available into Valdez.",
+      "next_update_minutes": 30,
+      "active": true,
+      "published_at": "2026-12-04T14:30:00Z"
+    },
+    {
+      "alert_id": "ALERT-2026-002",
+      "alert_level": "WARNING",
+      "corridor_id": "SEWARD-HWY-TURNAGAIN",
+      "headline": "WARNING: Chains Required & Severe Snow on Seward Highway at Turnagain Pass (MP 45–75)",
+      "message": "Heavy snow (14.5 inches) and low visibility (0.2 miles) with high avalanche hazard in Turnagain Pass.",
+      "motorist_guidance": "Delay non-essential travel. Commercial vehicles must install tire chains. Carry emergency winter gear and give snowplows 200 feet of clearance. Dial 511 or visit 511.alaska.gov.",
+      "detour_info": "No paved highway detour available between Anchorage and Seward/Kenai Peninsula.",
+      "next_update_minutes": 60,
+      "active": true,
+      "published_at": "2026-12-04T15:00:00Z"
+    }
+  ]
+}

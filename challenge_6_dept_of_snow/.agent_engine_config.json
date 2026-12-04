@@ -1,0 +1,11 @@
+{
+  "display_name": "ADS Storm Response Coordinator",
+  "description": "Alaska Department of Snow (ADS) multi-agent winter storm response assistant coordinating field dispatch, road status, 511 public communications, MCP backend/OSRM routing, policy RAG, and live Google Search.",
+  "min_instances": 1,
+  "max_instances": 4,
+  "container_concurrency": 4,
+  "resource_limits": {
+    "cpu": "2",
+    "memory": "2Gi"
+  }
+}

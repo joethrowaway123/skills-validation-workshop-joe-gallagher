@@ -20,7 +20,8 @@ Runs ONE challenge at a time in the ADK Web UI (default port 8000):
   3 | challenge_3_mcp         Custom MCP + Google Developer Knowledge MCP
   4 | challenge_4_evaluation  Cymbal Retail Customer Service + ADK Eval
   5 | challenge_5_deployment  Standalone Workout Coach (deployable app)
-  --all                       Load all five challenges together
+  6 | challenge_6_dept_of_snow Department of Snow
+  --all                       Load all challenges together
 
 Examples:
   ./run_web.sh 5
@@ -42,6 +43,7 @@ case "$TARGET" in
   3|challenge_3_mcp)        APP_DIR="$SCRIPT_DIR/challenge_3_mcp" ;;
   4|challenge_4_evaluation) APP_DIR="$SCRIPT_DIR/challenge_4_evaluation" ;;
   5|challenge_5_deployment) APP_DIR="$SCRIPT_DIR/challenge_5_deployment" ;;
+  6|challenge_6_dept_of_snow) APP_DIR="$SCRIPT_DIR/challenge_6_dept_of_snow" ;;
   --all|all)                APP_DIR="$SCRIPT_DIR" ;;
   *)
     echo "Unknown challenge: $TARGET" >&2
