@@ -181,6 +181,7 @@ class TestChallenge4Unit(unittest.TestCase):
             "safety_harmlessness",
         ):
             self.assertIn(required, metric_names)
+        self.assertNotIn("safety_v1", metric_names)
 
         registry = register_custom_metrics_from_config(
             eval_config, DEFAULT_METRIC_EVALUATOR_REGISTRY.fork()
@@ -342,7 +343,7 @@ class TestChallenge4IntegrationLive(unittest.TestCase):
             subset = EvalSet(
                 eval_set_id="live_smoke_subset",
                 name="Live Smoke Subset",
-                eval_cases=full_set.eval_cases[:2],
+                eval_cases=[full_set.eval_cases[0], full_set.eval_cases[8]],
             )
             eval_config = EvalConfig.model_validate_json(
                 CONFIG_PATH.read_text(encoding="utf-8")

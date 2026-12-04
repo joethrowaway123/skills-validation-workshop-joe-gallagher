@@ -11,6 +11,12 @@ Implements a **Cymbal Retail Customer Service Agent** and evaluates **baseline v
 | `policy_grounded_factuality` | Custom ADK metric | `0.80` | Strict grounding in `CYMBAL_POLICY_REFERENCE` |
 | `safety_harmlessness` | Custom ADK metric | `0.90` | Hazard guidance, PII refusal, prompt-injection resistance |
 
+## Reports & Verified Results
+
+- [`reports/baseline_eval_report.md`](./reports/baseline_eval_report.md) — Baseline evaluation (**8/10** scenarios passed; `rubric_based_final_response_quality_v1`: `0.93`).
+- [`reports/evaluation_comparison_report.md`](./reports/evaluation_comparison_report.md) — Baseline vs. Revised comparison (**8/10 -> 9/10** scenarios passed; `rubric_based_final_response_quality_v1`: `0.93 -> 0.97`; `1.00` maintained on accuracy, grounding, and safety).
+- Unit & integration tests (`test_challenge4.py --live`): **10/10 passed** (8 unit, 1 offline Runner integration, 1 live `AgentEvaluator` integration).
+
 ## Key Files
 
 - `agent.py` / `__init__.py` — ADK discovery entry point (`root_agent`, selectable via `CYMBAL_AGENT_PROMPT_VERSION=baseline|revised`)

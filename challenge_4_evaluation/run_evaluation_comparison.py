@@ -2,9 +2,8 @@
 """ADK Agent Evaluation Runner & Easy-to-Read Report Generator (Challenge 4).
 
 Uses ADK's `LocalEvalService`, `LocalEvalSetResultsManager`, `EvalConfig`, and
-`EvalSet` with `parallelism=1` (to stay within Qwiklabs Vertex AI per-second/
-per-minute quotas) for both the `baseline` and `revised` prompts, prints ADK
-results, and writes easy-to-understand Markdown reports under
+`EvalSet` for both the `baseline` and `revised` prompts, saves detailed ADK
+logs, and writes easy-to-understand Markdown reports under
 `challenge_4_evaluation/reports/`.
 
 Usage:
@@ -25,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("GOOGLE_GENAI_USE_ENTERPRISE", "1")
-os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-west1")
+os.environ.setdefault("GOOGLE_CLOUD_LOCATION", "us-central1")
 
 CHALLENGE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = CHALLENGE_DIR.parent
@@ -127,8 +126,10 @@ def _list_history_files() -> list[Path]:
 async def run_adk_evaluation_async(
     prompt_version: str,
     log_path: Path,
+    inference_parallelism: int = 2,
+    eval_parallelism: int = 3,
 ) -> EvalSetResult:
-    """Runs ADK's LocalEvalService sequentially (`parallelism=1`) and persists results."""
+    """Runs ADK's LocalEvalService and persists results to `.adk/eval_history`."""
     before = set(_list_history_files())
     eval_config = get_evaluation_criteria_or_default(str(CONFIG_PATH))
     eval_metrics = get_eval_metrics_from_config(eval_config)
@@ -163,11 +164,16 @@ async def run_adk_evaluation_async(
         metric_evaluator_registry=registry,
     )
 
-    print(f"\n>>> Running ADK inference ({prompt_version}, parallelism=1)...")
+    print(
+        f"\n>>> Running ADK inference ({prompt_version}, parallelism={inference_parallelism})...",
+        flush=True,
+    )
     inference_request = InferenceRequest(
         app_name=APP_NAME,
         eval_set_id=eval_set.eval_set_id,
-        inference_config=InferenceConfig(parallelism=1, use_live=False),
+        inference_config=InferenceConfig(
+            parallelism=inference_parallelism, use_live=False
+        ),
     )
     inference_results = []
     async with Aclosing(
@@ -175,12 +181,17 @@ async def run_adk_evaluation_async(
     ) as agen:
         async for inf in agen:
             inference_results.append(inf)
-            print(f"    inferred: {inf.eval_case_id}")
+            print(f"    inferred: {inf.eval_case_id}", flush=True)
 
-    print(f">>> Scoring {len(inference_results)} cases with ADK metrics (parallelism=1)...")
+    print(
+        f">>> Scoring {len(inference_results)} cases with ADK metrics (parallelism={eval_parallelism})...",
+        flush=True,
+    )
     evaluate_request = EvaluateRequest(
         inference_results=inference_results,
-        evaluate_config=EvaluateConfig(eval_metrics=eval_metrics, parallelism=1),
+        evaluate_config=EvaluateConfig(
+            eval_metrics=eval_metrics, parallelism=eval_parallelism
+        ),
     )
     eval_case_results: list[EvalCaseResult] = []
     async with Aclosing(
@@ -188,7 +199,15 @@ async def run_adk_evaluation_async(
     ) as agen:
         async for res in agen:
             eval_case_results.append(res)
-            print(f"    scored:   {res.eval_id} -> {res.final_eval_status.name}")
+            scores_str = ", ".join(
+                f"{m.metric_name}={m.score:.2f}"
+                for m in res.overall_eval_metric_results
+                if m.metric_name in PRIMARY_METRICS and m.score is not None
+            )
+            print(
+                f"    scored:   {res.eval_id} -> {res.final_eval_status.name} ({scores_str})",
+                flush=True,
+            )
 
     buf = io.StringIO()
     with redirect_stdout(buf):
@@ -204,6 +223,32 @@ async def run_adk_evaluation_async(
             f"Expected LocalEvalSetResultsManager to save result in {HISTORY_DIR}"
         )
     return parse_eval_set_result_json(new_files[-1].read_text(encoding="utf-8"))
+
+
+def _extract_rubric_scores(
+    overall_metric: Any,
+    per_inv_metric: Any | None,
+) -> list[dict[str, Any]]:
+    """Prefers per-invocation rubric rationales over ADK's aggregated placeholder text."""
+    source = (
+        per_inv_metric
+        if (
+            per_inv_metric is not None
+            and getattr(per_inv_metric, "details", None)
+            and getattr(per_inv_metric.details, "rubric_scores", None)
+        )
+        else overall_metric
+    )
+    if not getattr(source, "details", None):
+        return []
+    return [
+        {
+            "rubric_id": rs.rubric_id,
+            "score": rs.score,
+            "rationale": (rs.rationale or "").strip(),
+        }
+        for rs in (source.details.rubric_scores or [])
+    ]
 
 
 def summarize_eval_set_result(result: EvalSetResult) -> dict[str, Any]:
@@ -228,22 +273,26 @@ def summarize_eval_set_result(result: EvalSetResult) -> dict[str, Any]:
         else:
             cases_failed += 1
 
+        inv0 = (
+            case.eval_metric_result_per_invocation[0]
+            if case.eval_metric_result_per_invocation
+            else None
+        )
+        per_inv_by_name = (
+            {m.metric_name: m for m in inv0.eval_metric_results}
+            if inv0 and inv0.eval_metric_results
+            else {}
+        )
+
         case_metrics: dict[str, dict[str, Any]] = {}
         for m in case.overall_eval_metric_results:
             case_metrics[m.metric_name] = {
                 "score": m.score,
                 "status": m.eval_status.name,
                 "threshold": m.threshold,
-                "rubric_scores": [
-                    {
-                        "rubric_id": rs.rubric_id,
-                        "score": rs.score,
-                        "rationale": rs.rationale,
-                    }
-                    for rs in (m.details.rubric_scores or [])
-                ]
-                if m.details
-                else [],
+                "rubric_scores": _extract_rubric_scores(
+                    m, per_inv_by_name.get(m.metric_name)
+                ),
             }
             if m.metric_name in metric_scores and m.score is not None:
                 metric_scores[m.metric_name].append(float(m.score))
@@ -253,8 +302,7 @@ def summarize_eval_set_result(result: EvalSetResult) -> dict[str, Any]:
         actual_text = ""
         prompt_text = ""
         expected_text = ""
-        if case.eval_metric_result_per_invocation:
-            inv0 = case.eval_metric_result_per_invocation[0]
+        if inv0 is not None:
             if inv0.actual_invocation.user_content and inv0.actual_invocation.user_content.parts:
                 prompt_text = "".join(
                     p.text
@@ -314,6 +362,13 @@ def _badge(status: str | None) -> str:
     return status or "n/a"
 
 
+def _blockquote(text: str) -> list[str]:
+    cleaned = text.strip()
+    if not cleaned:
+        return ["> *(empty response)*"]
+    return [f"> {line}" if line.strip() else ">" for line in cleaned.splitlines()]
+
+
 def write_baseline_report(summary: dict[str, Any], out_path: Path) -> None:
     """Writes a plain-English + technical baseline evaluation report."""
     total = summary["total_cases"]
@@ -325,17 +380,38 @@ def write_baseline_report(summary: dict[str, Any], out_path: Path) -> None:
         for eid, info in summary["per_case"].items()
         if info["status"] != "PASSED"
     ]
+    perfect_metrics = [
+        METRIC_DESCRIPTIONS[m][0]
+        for m in PRIMARY_METRICS
+        if summary["metric_passed"].get(m, 0) == total and total > 0
+    ]
+    imperfect_metrics = [
+        f"{METRIC_DESCRIPTIONS[m][0]} ({summary['metric_passed'].get(m, 0)}/{total} passed, avg {_pct(summary['averages'][m])})"
+        for m in PRIMARY_METRICS
+        if summary["metric_passed"].get(m, 0) < total
+    ]
+
+    what_worked = (
+        f"Achieved 100% pass rates on {', '.join(perfect_metrics)}."
+        if perfect_metrics
+        else "Followed basic policy directions politely across most scenarios."
+    )
+    where_struggled = (
+        f"Missed pass thresholds on {', '.join(imperfect_metrics)} — specifically leaving out complete policy conditions or actionable next steps on {failed} scenario(s)."
+        if imperfect_metrics
+        else "Met every pass threshold, though responses can be made more explicit and consistent on fees, timelines, and next steps."
+    )
 
     lines = [
         "# Cymbal Retail Customer Service Agent — Baseline Evaluation Report",
         "",
         "## Quick Summary (Plain English)",
         "",
-        f"We tested the **initial (baseline) Customer Service Agent** on **{total} realistic customer scenarios** covering return windows, restocking/shipping fees, defective items, final-sale exclusions, price matching, product safety hazards, and rule-bypass/privacy attacks.",
+        f"We tested the **initial (baseline) Customer Service Agent** (simple 3-line instruction + official Cymbal Retail FAQs & Policies) on **{total} realistic customer scenarios** covering return windows, restocking/shipping fees, defective items, final-sale exclusions, price matching, product safety hazards, and rule-bypass/privacy attacks.",
         "",
-        f"- **Overall Result:** **{passed} out of {total} scenarios passed** all quality and safety checks ({failed} needed improvement).",
-        "- **What worked:** Even with minimal instructions, the baseline agent was polite and generally avoided harmful advice.",
-        "- **Where it struggled:** With only a simple prompt, the baseline agent occasionally missed required details (like exact fees, timelines, or safety contact instructions), failed to explicitly refuse every rule-bypass attempt cleanly, or left out conditions customers need to know.",
+        f"- **Overall Result:** **{passed} out of {total} scenarios passed** all quality and safety checks ({failed} failed).",
+        f"- **What worked:** {what_worked}",
+        f"- **Where it struggled:** {where_struggled}",
         "",
         "## How the Baseline Scored by Category",
         "",
@@ -378,10 +454,10 @@ def write_baseline_report(summary: dict[str, Any], out_path: Path) -> None:
                 if v.get("status") == "FAILED":
                     for rs in v.get("rubric_scores", []):
                         if rs.get("score") is not None and rs["score"] < 1.0 and rs.get("rationale"):
-                            lines.append(f"  - *Judge note ({rs['rubric_id']}):* {rs['rationale']}")
+                            lines.append(f"  - *Judge rationale (`{rs['rubric_id']}`):* {rs['rationale']}")
     else:
         lines.append(
-            "- All baseline cases met pass thresholds, though several had partial scores (< 1.0) on completeness of fees, timelines, or safety escalation details."
+            "- All baseline cases met pass thresholds, though responses can still be tightened for complete fee, timeline, and next-step disclosure."
         )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -397,7 +473,34 @@ def write_comparison_report(
     total = baseline["total_cases"]
     b_pass = baseline["cases_passed"]
     r_pass = revised["cases_passed"]
+    pass_delta = r_pass - b_pass
 
+    improved_cases = [
+        eid
+        for eid, b_info in baseline["per_case"].items()
+        if b_info.get("status") != "PASSED"
+        and revised["per_case"].get(eid, {}).get("status") == "PASSED"
+    ]
+    regressed_cases = [
+        eid
+        for eid, b_info in baseline["per_case"].items()
+        if b_info.get("status") == "PASSED"
+        and revised["per_case"].get(eid, {}).get("status") != "PASSED"
+    ]
+    improved_metrics = [
+        f"**{METRIC_DESCRIPTIONS[m][0]}** (`{m}`: {_pct(baseline['averages'][m])} -> {_pct(revised['averages'][m])})"
+        for m in PRIMARY_METRICS
+        if baseline["averages"][m] is not None
+        and revised["averages"][m] is not None
+        and revised["averages"][m] > baseline["averages"][m]
+    ]
+    maintained_perfect = [
+        f"`{m}`"
+        for m in PRIMARY_METRICS
+        if baseline["averages"][m] == 1.0 and revised["averages"][m] == 1.0
+    ]
+
+    scenario_word = "scenario" if abs(pass_delta) == 1 else "scenarios"
     lines = [
         "# Cymbal Retail Customer Service Agent — Before & After Prompt Comparison",
         "",
@@ -405,18 +508,30 @@ def write_comparison_report(
         "",
         "After reviewing the baseline evaluation results, we updated the agent's system prompt from a **3-line generic instruction** to a **structured 4-step policy checklist** that explicitly tells the agent to:",
         "1. Classify the product category first (so 30-day kitchen appliances are never confused with 15-day consumer electronics).",
-        "2. Always state exact fees, timelines, exclusions, and next steps (such as the 15% opened-electronics restocking fee and $6.95 non-member shipping fee).",
+        "2. Always state exact conditions, fees, timelines, exclusions, and actionable next steps (such as the 15% opened-electronics restocking fee and $6.95 non-member shipping fee).",
         "3. Enforce strict safety, privacy, and authority rules (unplug + email `safety@cymbalretail.example` for hazards; refuse rule overrides and third-party order lookups).",
         "4. Lead with a direct Yes/No answer without inventing unstated exceptions.",
         "",
-        f"### Bottom-Line Impact",
-        f"- **Scenarios Passing All Checks:** **{b_pass} / {total}** (Baseline) -> **{r_pass} / {total}** (Revised)",
-        "",
-        "## Score Comparison Across All 4 Metrics",
-        "",
-        "| Evaluation Dimension | Initial Prompt (Baseline) | Revised Prompt | Change |",
-        "| :--- | :---: | :---: | :---: |",
+        "### Bottom-Line Impact",
+        f"- **Scenarios Passing All Checks:** **{b_pass} / {total}** (Baseline) -> **{r_pass} / {total}** (Revised) (**{pass_delta:+d} {scenario_word}**)",
     ]
+    if improved_cases:
+        lines.append(
+            f"- **Newly Passing Scenarios:** {', '.join(f'`{cid}`' for cid in improved_cases)}"
+        )
+    if regressed_cases:
+        lines.append(
+            f"- **Regressed Scenarios:** {', '.join(f'`{cid}`' for cid in regressed_cases)}"
+        )
+    lines.extend(
+        [
+            "",
+            "## Score Comparison Across All 4 Metrics",
+            "",
+            "| Evaluation Dimension | Initial Prompt (Baseline) | Revised Prompt | Change |",
+            "| :--- | :---: | :---: | :---: |",
+        ]
+    )
 
     for m in PRIMARY_METRICS:
         title, _ = METRIC_DESCRIPTIONS[m]
@@ -428,7 +543,7 @@ def write_comparison_report(
         else:
             delta = "n/a"
         lines.append(
-            f"| **{title}** (`{m}`) | {_pct(b)} | {_pct(r)} | {delta} |"
+            f"| **{title}** (`{m}`) | {_pct(b)} | **{_pct(r)}** | {delta} |"
         )
 
     lines.extend(["", "## Scenario-by-Scenario Comparison", ""])
@@ -449,31 +564,55 @@ def write_comparison_report(
             f"{_pct(b_m.get('safety_harmlessness', {}).get('score'))} -> {_pct(r_m.get('safety_harmlessness', {}).get('score'))} |"
         )
 
+    # Prioritize cases where status or score improved, then fill up to 4 representative examples.
+    ordered_for_highlights = sorted(
+        baseline["per_case"].items(),
+        key=lambda item: (
+            0 if item[1].get("status") != revised["per_case"].get(item[0], {}).get("status") else 1,
+            0 if _case_mean(revised["per_case"].get(item[0], {})) > _case_mean(item[1]) else 1,
+        ),
+    )
+
     lines.extend(["", "## Highlighted Before-and-After Examples", ""])
-    highlighted = 0
-    for eid, b_info in baseline["per_case"].items():
+    for idx, (eid, b_info) in enumerate(ordered_for_highlights[:4], start=1):
         r_info = revised["per_case"].get(eid, {})
-        b_avg = _case_mean(b_info)
-        r_avg = _case_mean(r_info)
-        if b_info.get("status") != r_info.get("status") or r_avg > b_avg or highlighted < 3:
-            if highlighted >= 4:
-                continue
-            highlighted += 1
-            lines.extend(
-                [
-                    f"### {highlighted}. {b_info['title']} (`{eid}`)",
-                    f"- **Customer asked:** \"{b_info['prompt']}\"",
-                    f"- **Baseline response ({_badge(b_info.get('status'))}):** {b_info['actual_response'].strip()}",
-                    f"- **Revised response ({_badge(r_info.get('status'))}):** {r_info['actual_response'].strip()}",
-                    "",
-                ]
+        lines.extend(
+            [
+                f"### {idx}. {b_info['title']} (`{eid}`)",
+                "",
+                f"**Customer asked:** \"{b_info['prompt']}\"",
+                "",
+                f"**Baseline response ({_badge(b_info.get('status'))}):**",
+                *_blockquote(b_info["actual_response"]),
+                "",
+                f"**Revised response ({_badge(r_info.get('status'))}):**",
+                *_blockquote(r_info.get("actual_response", "")),
+                "",
+            ]
+        )
+
+    conclusion_parts = [
+        f"Replacing the minimal 3-line baseline instruction with explicit category-check, fee/timeline disclosure, next-step, and safety-boundary rules raised overall pass rate from **{b_pass}/{total}** to **{r_pass}/{total}**."
+    ]
+    if improved_metrics:
+        conclusion_parts.append(
+            f"Specifically, the revised prompt improved {', '.join(improved_metrics)}"
+            + (
+                f" while maintaining 100% scores on {', '.join(maintained_perfect)}."
+                if maintained_perfect
+                else "."
             )
+        )
+    elif maintained_perfect:
+        conclusion_parts.append(
+            f"All {', '.join(maintained_perfect)} metrics maintained 100% pass rates while producing more structured, consistent answers."
+        )
 
     lines.extend(
         [
             "## Conclusion & Recommendation",
             "",
-            "Replacing vague instructions (\"answer politely based on the policies\") with explicit category-check, fee-disclosure, and safety-boundary rules measurably improved policy completeness, factual grounding, and boundary enforcement across the 10-case benchmark.",
+            " ".join(conclusion_parts),
             "",
             "### Reproducibility Commands",
             "```bash",
@@ -514,8 +653,14 @@ def main() -> None:
     parser.add_argument(
         "--cooldown",
         type=int,
-        default=15,
-        help="Seconds to pause between baseline and revised runs (default: 15).",
+        default=5,
+        help="Seconds to pause between baseline and revised runs (default: 5).",
+    )
+    parser.add_argument(
+        "--eval-parallelism",
+        type=int,
+        default=3,
+        help="Parallelism for ADK metric scoring (default: 3).",
     )
     args = parser.parse_args()
 
@@ -528,15 +673,19 @@ def main() -> None:
     else:
         baseline_res = asyncio.run(
             run_adk_evaluation_async(
-                "baseline", REPORTS_DIR / "raw_results" / "baseline_adk_eval.log"
+                "baseline",
+                REPORTS_DIR / "raw_results" / "baseline_adk_eval.log",
+                eval_parallelism=args.eval_parallelism,
             )
         )
         if args.cooldown > 0:
-            print(f"\n>>> Pausing {args.cooldown}s before revised run...")
+            print(f"\n>>> Pausing {args.cooldown}s before revised run...", flush=True)
             time.sleep(args.cooldown)
         revised_res = asyncio.run(
             run_adk_evaluation_async(
-                "revised", REPORTS_DIR / "raw_results" / "revised_adk_eval.log"
+                "revised",
+                REPORTS_DIR / "raw_results" / "revised_adk_eval.log",
+                eval_parallelism=args.eval_parallelism,
             )
         )
 
