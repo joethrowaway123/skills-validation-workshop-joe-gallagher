@@ -1,0 +1,4 @@
+# Challenge 5 deployment dependencies.
+google-adk>=2.13,<3
+fastapi>=0.115
+uvicorn>=0.30

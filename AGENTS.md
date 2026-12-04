@@ -7,7 +7,7 @@
 - LLM agents carry `RetryConfig(max_attempts=4, initial_delay=2.0, backoff_factor=2.0)` imported from `google.adk.workflow` (unusual module path, required in this installed ADK version).
 
 ## Layout & entrypoints
-- Implemented apps: `challenge_1_workflows`, `challenge_2_rag`, `challenge_3_mcp`, `challenge_4_evaluation`.
+- Implemented apps: `challenge_1_workflows`, `challenge_2_rag`, `challenge_3_mcp`, `challenge_4_evaluation`, `challenge_5_deployment` (standalone workout coach app scaffolded with `adk create`). Start it locally in the standard ADK Web UI with `./challenge_5_deployment/run_app.sh` (port 8000, `PORT` override), same UI as `./run_web.sh`; `deploy.sh` is an **optional** Cloud Run deployment path (Cloud Build/Docker) and requires `--confirm`.
 - Every app directory MUST be a valid Python identifier (underscores, no hyphens): ADK 2.13's `/list-apps` discovers hyphenated folders, but `POST /run_sse` returns 404 (`Invalid agent name`).
 - Each app's `agent.py` exports `root_agent` and `agent` for `adk web`. `main.py` is a standalone CLI demo, not used by `adk web`.
 - Keep the `try: from .agents... / except ImportError: from agents...` dual-import pattern: `main.py` and `test_challenge*.py` prepend the challenge dir to `sys.path` and import bare `agents.*`/`tools.*`, while `adk web` imports the package relatively.

@@ -17,6 +17,19 @@
           "--transport",
           "stdio"
         ]
+      },
+      "google-cloud-developer_developer-knowledge": {
+        "type": "local",
+        "command": [
+          "python3",
+          "scripts/google_dev_knowledge_bridge.py"
+        ],
+        "environment": {
+          "GOOGLE_MCP_URL": "https://developerknowledge.googleapis.com/mcp",
+          "GOOGLE_CLOUD_QUOTA_PROJECT": "{env:GOOGLE_CLOUD_QUOTA_PROJECT}",
+          "GOOGLE_CLOUD_PROJECT": "{env:GOOGLE_CLOUD_PROJECT}"
+        },
+        "protocol": "legacy"
       }
     }
   }
